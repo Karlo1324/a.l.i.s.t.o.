@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ClipboardList, House, Map as MapIcon, Plus, UserRound } from 'lucide-react'
+import { ClipboardList, House, Plus, UserRound } from 'lucide-react'
+import UseAnimations from 'react-useanimations'
+import home from 'react-useanimations/lib/home'
+import map from 'react-useanimations/lib/map'
 import { Toaster } from '../components/ui'
 import { cx } from '../lib/format'
 import { useStore } from '../store'
@@ -119,9 +122,9 @@ export function ResidentApp({ framed, jump }: { framed: boolean; jump?: { to: Re
 }
 
 function TabBar({ tab, onTab, onReport, hidden }: { tab: Tab; onTab: (t: Tab) => void; onReport: () => void; hidden: boolean }) {
-  const items: { t: Tab; l: string; i: typeof House }[] = [
-    { t: 'home', l: 'Home', i: House },
-    { t: 'map', l: 'Map', i: MapIcon },
+  const items: { t: Tab; l: string; i: typeof House | null }[] = [
+    { t: 'home', l: 'Home', i: null },
+    { t: 'map', l: 'Map', i: null },
     { t: 'reports', l: 'Reports', i: ClipboardList },
     { t: 'profile', l: 'Profile', i: UserRound },
   ]
@@ -132,7 +135,7 @@ function TabBar({ tab, onTab, onReport, hidden }: { tab: Tab; onTab: (t: Tab) =>
           const on = tab === it.t
           return (
             <button key={it.t} onClick={() => onTab(it.t)} aria-current={on ? 'page' : undefined} className={cx('flex h-full flex-1 flex-col items-center justify-center gap-0.5 rounded-full transition-all duration-300', on ? 'bg-accent-soft text-accent' : 'text-ink-2 active:scale-95')}>
-              <it.i size={22} strokeWidth={on ? 2.3 : 1.9} />
+              {it.t === 'home' ? <UseAnimations animation={home} size={26} strokeColor="currentColor" autoplay={on} /> : it.t === 'map' ? <UseAnimations animation={map} size={26} strokeColor="currentColor" autoplay={on} /> : it.i && <it.i size={22} strokeWidth={on ? 2.3 : 1.9} />}
               <span className="text-[10px] font-semibold">{it.l}</span>
             </button>
           )

@@ -3,7 +3,7 @@ import { LogoMark } from './components/ui'
 import { lazy, Suspense, type ReactNode } from 'react'
 import './landing.css'
 
-const apkUrl = import.meta.env.BASE_URL + 'apk-releases/v8/alisto-v8.apk'
+const apkUrl = import.meta.env.BASE_URL + 'apk-releases/v11/alisto-v11.apk'
 const CommunityNetwork = lazy(() => import('./components/CommunityNetwork'))
 
 export function Landing({ onResident, onAdmin, themeToggle }: { onResident: () => void; onAdmin: () => void; themeToggle: ReactNode }) {
@@ -24,10 +24,10 @@ export function Landing({ onResident, onAdmin, themeToggle }: { onResident: () =
           <h1>A safer community<br/>starts with<br/><em>being heard.</em></h1>
           <p className="landing-lead">Report what’s happening. Pin the location. Follow the response. ALISTO brings residents and local response teams together, from the first report to resolution.</p>
           <div className="landing-actions">
-            <a className="landing-button landing-primary" href={apkUrl} download="ALISTO-v8.apk"><ArrowDownToLine size={19}/> Download for Android</a>
+            <a className="landing-button landing-primary" href={apkUrl} download="ALISTO-v11.apk"><ArrowDownToLine size={19}/> Download for Android</a>
             <button className="landing-text-button" onClick={onResident}>Open web app <ArrowUpRight size={18}/></button>
           </div>
-          <p className="landing-download-note">Release v8 <span>·</span> APK, 41 MB <span>·</span> Android 7.0+ · ARM64</p>
+          <p className="landing-download-note">Release v11 <span>·</span> APK, 41 MB <span>·</span> Android 7.0+ · ARM64</p>
           <a className="landing-discover" href="#how-it-works"><ArrowDown size={16}/> From your street to the right team</a>
         </div>
         <div className="landing-visual" aria-label="Illustration of the ALISTO report tracking experience">
@@ -76,7 +76,7 @@ export function Landing({ onResident, onAdmin, themeToggle }: { onResident: () =
       <section className="landing-download landing-width" id="download" aria-labelledby="download-heading">
         <LogoMark size={68}/>
         <div><p className="landing-eyebrow">ALISTO FOR ANDROID</p><h2 id="download-heading">Keep your community close.</h2><p>One app for residents and responders. Sign in to access your role.</p></div>
-        <div className="landing-download-action"><a className="landing-button landing-primary" href={apkUrl} download="ALISTO-v8.apk"><ArrowDownToLine size={19}/> Download APK <span>v8</span></a><small>Android 7.0+ · ARM64 · 41 MB</small></div>
+        <div className="landing-download-action"><a className="landing-button landing-primary" href={apkUrl} download="ALISTO-v11.apk"><ArrowDownToLine size={19}/> Download APK <span>v11</span></a><small>Android 7.0+ · ARM64 · 41 MB</small></div>
         <details><summary>How do I install the APK?</summary><p>Download the file on your Android phone and open it from Downloads. If Android asks, allow this browser or file manager to install the app, then tap Install. You can turn that permission off afterward. This release supports phones with an ARM64 processor.</p></details>
       </section>
     </main>

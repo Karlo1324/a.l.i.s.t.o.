@@ -11,7 +11,6 @@ import {
   LogOut,
   Map as MapIcon,
   Menu as MenuIcon,
-  Bell,
   Search,
   Send,
   Settings,
@@ -30,6 +29,8 @@ import { ThemeToggle } from '../App'
 import { ACCESS, AdminCtx, Menu, Restricted, useAdmin, type AdminCtxValue, type AdminSettings, type Page } from './common'
 import type { StaffSession } from '../lib/staffAuth'
 import { StaffLogin } from './Login'
+import UseAnimations from 'react-useanimations'
+import notification3 from 'react-useanimations/lib/notification3'
 import { Overview } from './Overview'
 import { Incidents } from './Incidents'
 import { Verification } from './Verification'
@@ -299,7 +300,10 @@ function NotificationsPopover({ unread }: { unread: number }) {
   const tone = { critical: '#e5372a', warning: '#ef8a2b', info: '#3b6ef0', success: '#22a06b' }
   return (
     <div className="relative">
-      <IconButton icon={Bell} label="Notifications" badge={unread} onClick={() => setOpen(!open)} size={36} />
+      <button type="button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} onClick={() => setOpen(!open)} className="relative grid size-9 place-items-center rounded-full text-ink-2 transition hover:bg-surface-2 hover:text-ink">
+        <UseAnimations animation={notification3} size={25} strokeColor="currentColor" autoplay={unread > 0} />
+        {unread > 0 && <span aria-hidden="true" className="absolute right-0.5 top-0.5 size-2 rounded-full bg-danger ring-2 ring-surface"/>}
+      </button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
