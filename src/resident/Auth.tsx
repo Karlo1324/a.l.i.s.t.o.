@@ -12,6 +12,17 @@ export function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
+
+  async function handleGoogleSignIn() {
+    setError('')
+    setGoogleLoading(true)
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: new URL('./', window.location.href).href },
+    })
+    if (oauthError) { setGoogleLoading(false); setError(oauthError.message) }
+  }
 
   async function handleSignIn(e: FormEvent) {
     e.preventDefault()
@@ -71,6 +82,12 @@ export function Login() {
 
         <Button type="submit" disabled={loading || !email || !password} className="w-full">
           {loading ? 'Signing in...' : 'Sign in'}
+        </Button>
+
+        <div className="flex items-center gap-3 text-xs text-ink-3"><span className="h-px flex-1 bg-line" /><span>OR</span><span className="h-px flex-1 bg-line" /></div>
+        <Button type="button" variant="secondary" disabled={loading || googleLoading} onClick={handleGoogleSignIn} className="flex w-full items-center justify-center gap-3">
+          <span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-white text-[17px] font-bold text-[#4285F4] ring-1 ring-line">G</span>
+          {googleLoading ? 'Opening Google…' : 'Continue with Google'}
         </Button>
 
         <p className="text-center text-sm text-ink-2">

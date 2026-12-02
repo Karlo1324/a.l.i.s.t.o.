@@ -43,14 +43,20 @@ export function Assignment() {
   const [responderState, setResponderState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [responderError, setResponderError] = useState('')
   const [dispatching, setDispatching] = useState(false)
+  const [responderRevision, setResponderRevision] = useState(0)
+
+  useEffect(() => {
+    if (!selId && queue.length) setSelId(queue[0].id)
+  }, [selId, queue])
 
   useEffect(() => {
     let active = true
+    setResponderState('loading')
     import('../lib/staffAuth').then(({ listStaffResponders }) => listStaffResponders(ctx.token)).then(rows => {
       if (!active) return
       setResponders(rows)
       setResponderState('ready')
-      if (rows.length) setResponder(current => current && rows.some(row => row.id === current) ? current : rows[0].id)
+      setResponder(current => rows.some(row => row.id === current) ? current : null)
     }).catch(error => {
       if (active) {
         setResponderError(error instanceof Error ? error.message : 'Could not load eligible responders.')
@@ -58,9 +64,10 @@ export function Assignment() {
       }
     })
     return () => { active = false }
-  }, [ctx.token])
+  }, [ctx.token, responderRevision])
 
   const pick = (id: string) => {
+    if (dispatching || id === selId) return
     setSelId(id)
     setOverride(null)
     setOverrideNote('')
@@ -84,15 +91,15 @@ export function Assignment() {
   return (
     <>
       <PageHeader title="Priority & Dispatch" subtitle="Assess verified incidents, confirm priority, and assign the best-matched responder." />
-      <div className="grid gap-4 xl:grid-cols-[300px_1fr]">
-        <Panel title="Ready for dispatch" subtitle={`${queue.length} awaiting assignment`} bodyClass="p-2" className="xl:self-start">
+      <div className="grid items-start gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
+        <Panel title="Ready for dispatch" subtitle={`${queue.length} awaiting assignment`} bodyClass="p-3 max-h-[65vh] overflow-y-auto" className="min-w-0 xl:sticky xl:top-0 xl:self-start">
           {queue.length === 0 && <EmptyState icon={CircleCheck} title="Nothing to dispatch" body="Verified reports and declined assignments will appear here." action={<Button size="sm" onClick={() => ctx.go('verify')}>Verification queue</Button>} />}
           {queue.map((i) => (
-            <button key={i.id} onClick={() => pick(i.id)} className={cx('flex w-full items-center gap-3 rounded-[14px] p-2.5 text-left transition', selId === i.id ? 'bg-accent-soft ring-1 ring-accent/30' : 'hover:bg-surface-2')}>
+            <button key={i.id} disabled={dispatching} aria-pressed={selId === i.id} onClick={() => pick(i.id)} className={cx('mb-1 flex w-full items-center gap-3 rounded-[14px] p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60', selId === i.id ? 'bg-accent-soft ring-1 ring-accent/30' : 'hover:bg-surface-2')}>
               <CategoryIcon category={i.category} size={38} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px] font-semibold">{i.title}</div>
-                <div className="text-[11px] text-ink-3">
+                <div className="break-words text-[11px] text-ink-3">
                   {i.code} · {i.acceptanceStatus === 'declined' ? 'declined; reassign' : `verified ${timeAgo(i.updatedAt)}`}
                 </div>
               </div>
@@ -106,12 +113,12 @@ export function Assignment() {
             <EmptyState icon={Send} title="Select an incident" body="Choose a verified incident to begin assessment." />
           </Panel>
         ) : (
-          <div key={inc.id} className="min-w-0 animate-fade-in space-y-4">
+          <div key={inc.id} className="min-w-0 space-y-6">
             <div className="flex flex-wrap items-center gap-4 rounded-[22px] bg-surface p-4 shadow-card ring-1 ring-line">
-              <img src={inc.photos[0]} alt="" className="h-16 w-16 rounded-[14px] object-cover" />
+              {inc.photos[0] ? <img src={inc.photos[0]} alt="" className="h-16 w-16 rounded-[14px] object-cover" /> : <CategoryIcon category={inc.category} size={48} />}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[12px] text-ink-3">{inc.code}</span>
+                  <span className="break-all text-[12px] text-ink-3">{inc.code}</span>
                   <StatusPill status={inc.status} size="sm" />
                 </div>
                 <div className="truncate text-[19px] font-bold tracking-tight">{inc.title}</div>
@@ -122,15 +129,21 @@ export function Assignment() {
               {inc.status !== 'verified' && <span className="text-[13px] text-ink-3">Currently {inc.status} — reassigning will update the task.</span>}
             </div>
 
-            <div className="grid gap-4 2xl:grid-cols-2">
+            <div className="grid items-start gap-6 2xl:grid-cols-2">
               <Panel title="Priority assessment" subtitle="Weighted factors · official has final say" icon={Gauge}>
-                <div className="space-y-4">
+                <div className="@container">
+                <div className="space-y-5 pt-2">
                   {FACTORS.map((f) => (
-                    <div key={f.k} className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[14px] font-medium">{f.l}</span>
-                      <Segmented size="sm" value={String(factors[f.k])} onChange={(v) => setFactors({ ...factors, [f.k]: Number(v) })} options={f.opts.map((o, i) => ({ value: String(i), label: o }))} />
+                    <div key={f.k} className="grid items-center gap-2 @min-[32rem]:grid-cols-[minmax(0,1fr)_20rem] @min-[32rem]:gap-4">
+                      <span id={`priority-factor-${f.k}`} className="text-sm font-medium leading-5">{f.l}</span>
+                      <div role="group" aria-labelledby={`priority-factor-${f.k}`} className="grid min-w-0 grid-cols-3 overflow-hidden rounded-xl border border-line bg-surface">
+                        {f.opts.map((option, index) => <button key={option} type="button" aria-pressed={factors[f.k] === index} onClick={() => setFactors(current => ({ ...current, [f.k]: index }))} className={cx('min-h-11 min-w-0 px-2 py-2 text-sm font-semibold transition-colors border-r border-line last:border-r-0 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent', factors[f.k] === index ? 'bg-accent text-accent-ink' : 'text-ink-2 hover:bg-surface-2')}>
+                          {option}
+                        </button>)}
+                      </div>
                     </div>
                   ))}
+                </div>
                 </div>
                 <div className="mt-5 flex items-center gap-4 rounded-[16px] bg-surface-2 p-4">
                   <div className="relative h-16 w-16">
@@ -174,11 +187,11 @@ export function Assignment() {
 
               <Panel title="Responder directory" subtitle="Active Responder (Official) accounts in this barangay" icon={Users} bodyClass="px-3 pb-3">
                 {responderState === 'loading' ? <p className="p-3 text-[13px] text-ink-3">Loading eligible responders…</p> :
-                  responderState === 'error' ? <div className="p-3 text-[13px] text-danger">Could not load responders: {responderError}</div> :
+                  responderState === 'error' ? <div className="space-y-3 p-3"><p role="alert" className="text-sm text-danger">Could not load responders: {responderError}</p><Button variant="secondary" onClick={() => setResponderRevision(value => value + 1)}>Retry responders</Button></div> :
                     responders.length === 0 ? <EmptyState icon={Users} title="No responders assigned" body="Add an active Responder (Official) account and assign it to this barangay before dispatching." /> :
                       <div className="space-y-2">
                         {responders.map((item) => (
-                          <button key={item.id} onClick={() => setResponder(item.id)} className={cx('flex w-full items-center gap-3 rounded-[14px] p-3 text-left ring-1 transition', responder === item.id ? 'bg-accent-soft ring-2 ring-accent' : 'ring-line hover:bg-surface-2')}>
+                          <button key={item.id} disabled={dispatching} aria-pressed={responder === item.id} onClick={() => setResponder(item.id)} className={cx('flex w-full items-center gap-3 rounded-[14px] p-3 text-left ring-1 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', responder === item.id ? 'bg-accent-soft ring-2 ring-accent' : 'ring-line hover:bg-surface-2')}>
                             <Avatar name={item.full_name} size={38} />
                             <div className="min-w-0 flex-1">
                               <div className="truncate text-[14px] font-semibold">{item.full_name}</div>
@@ -208,9 +221,11 @@ export function Assignment() {
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                <label className="flex items-center gap-3 text-[13px] text-ink-2">
-                  <Switch checked={false} onChange={() => {}} disabled label="SMS unavailable" /> Notification delivery is not connected
-                </label>
+                <div className="min-w-0 space-y-2" aria-live="polite">
+                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold"><PriorityPill priority={final} /><span>{chosen ? `Assign to ${chosen.full_name}` : 'Choose a responder above'}</span></div>
+                  {override && overrideNote.trim().length < 4 && <p className="text-sm text-danger">Enter an override reason of at least 4 characters.</p>}
+                  <p className="text-xs text-ink-2">The responder must accept the assignment. Notification delivery is not connected.</p>
+                </div>
                 <Button
                   size="lg"
                   icon={Send}
@@ -242,7 +257,7 @@ export function Assignment() {
                 </Button>
               </div>
             </Panel>
-            <div className="flex items-center gap-2 px-1 text-[12px] text-ink-3">
+            <div className="flex flex-wrap items-center gap-2 px-1 text-[12px] text-ink-3">
               <Sparkles size={13} /> Dispatch is limited to active staff assigned to this barangay. <BadgeCheck size={13} /> The responder must explicitly accept or decline.
             </div>
           </div>

@@ -59,3 +59,25 @@ npm --prefix apps/resident-mobile run typecheck
 ```
 
 The web build writes to `dist/`. Run `npm run preview` to inspect the built app. To check the connected workflow, submit a test report in your test Supabase project, copy its tracking number, and find it in the staff verification queue for the same barangay.
+
+## Deploy to Vercel
+
+This repository includes `vercel.json`. Import the repository in Vercel and keep the default Node project settings; Vercel will run `npm run build` and publish `dist/`. Add these project environment variables before deploying if the connected Supabase workflow is enabled:
+
+```text
+VITE_SUPABASE_URL
+VITE_SUPABASE_ANON_KEY
+VITE_MAP_TILE_URL       # optional; the app has a map fallback
+VITE_MAP_ATTRIBUTION    # optional
+```
+
+The resident experience is available at `/resident/`, the main landing page at `/`, and the current Android release is served from `/apk-releases/v11/alisto-v11.apk`.
+
+Supabase Auth — email/password authentication and JWT sessions.
+PostgreSQL — profiles, reports, assignments, barangays, notifications, broadcasts, and audit data.
+Custom PostgreSQL RPC APIs — functions such as submit_resident_report(), official_reports(), staff_assign_report(), and staff_update_report().
+Row-Level Security — restricts records by user, role, account status, and barangay.
+Supabase Storage — private incident photos and evidence.
+PostGIS/geospatial data — report coordinates and map locations.
+OpenFreeMap + MapLibre — map rendering and location display.
+Expo Location and Notifications — Android GPS tracking and local assignment alerts.

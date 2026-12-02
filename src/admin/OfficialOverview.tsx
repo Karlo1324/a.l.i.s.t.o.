@@ -27,38 +27,38 @@ export function OfficialOverview() {
     ['Assigned', queue.filter(i => i.assignee).length],
     ['Resolved', incidents.filter(i => i.status === 'resolved').length],
   ] as const
-  return <div className="space-y-5">
-    <header className="rounded-3xl bg-[#222521] p-6 text-[#f4f4ee] md:p-8">
+  return <div className="space-y-6">
+    <header className="rounded-3xl bg-surface p-5 text-ink ring-1 ring-line md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-semibold tracking-tight">Incident overview</h1>
         <div className="flex flex-wrap items-center gap-3">
-          <button onClick={() => headlineRef.current?.focus()} className="rounded-full border border-white/40 px-4 py-2 text-sm font-semibold hover:bg-white/10">New broadcast</button>
-          <button onClick={() => go('monitor')} className="flex items-center gap-2 rounded-full bg-[#cede62] px-4 py-2 text-sm font-semibold text-[#202219]">Open map <ArrowUpRight size={15} /></button>
+          <Button variant="secondary" onClick={() => headlineRef.current?.focus()}>New broadcast</Button>
+          <Button onClick={() => go('monitor')}>Open map <ArrowUpRight size={16} /></Button>
         </div>
       </div>
-      <dl className="mt-6 grid grid-cols-2 gap-5 border-t border-white/20 pt-5 sm:grid-cols-4">
-        {metrics.map(([label, value]) => <div key={label}><dt className="text-sm text-[#c7cbc2]">{label}</dt><dd className="mt-1 text-4xl font-medium tabular-nums">{value}</dd></div>)}
+      <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-5 sm:grid-cols-4">
+        {metrics.map(([label, value]) => <div key={label}><dt className="text-sm text-ink-2">{label}</dt><dd className="mt-2 text-3xl font-semibold tabular-nums">{value}</dd></div>)}
       </dl>
     </header>
-    <div className="grid gap-4 lg:grid-cols-[minmax(260px,1fr)_2fr]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)]">
       <Panel title="Action queue" subtitle="Highest priority first">
         {queue.length === 0 && <EmptyState icon={Inbox} title="No open incidents" body="Open reports will appear here." />}
         <div className="max-h-96 space-y-1 overflow-y-auto">{queue.map(i =>
-          <button key={i.id} aria-pressed={selectedId === i.id} onClick={() => select(i.id)} className="block w-full rounded-xl border border-transparent p-3 text-left hover:bg-surface-2 aria-pressed:border-[#a2ad54] aria-pressed:bg-[#cede62]/15">
-            <span className="flex items-center justify-between gap-2 text-xs text-ink-2">{i.code}<StatusPill status={i.status} size="sm" /></span>
-            <strong className="mt-1 block text-sm">{i.title}</strong>
+          <button key={i.id} aria-pressed={selectedId === i.id} onClick={() => select(i.id)} className="block w-full rounded-xl border border-transparent p-3 text-left hover:bg-surface-2 aria-pressed:border-accent aria-pressed:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            <span className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2"><span className="min-w-0 truncate" title={i.code}>{i.code}</span><StatusPill status={i.status} size="sm" /></span>
+            <strong className="mt-2 block break-words text-sm">{i.title}</strong>
             <span className={'text-xs ' + (i.priority === 'critical' ? 'font-bold text-danger' : 'text-ink-2')}>{i.priority ? PRIORITIES[i.priority].label : 'Priority pending'}</span>
           </button>)}</div>
       </Panel>
       <Panel title="Incident map" bodyClass="px-2 pb-2">
         <MapView className="h-80 rounded-2xl md:h-96" markers={queue} selectedId={selected?.id} onSelect={select} focus={selected && { x: selected.x, y: selected.y, key: selected.id }} />
         {selected && <div className="flex flex-wrap items-center justify-between gap-3 p-3">
-          <div><strong>{selected.title}</strong><p className="text-sm text-ink-2">{selected.address} · {selected.assigneeName || (selected.assignee ? 'Responder assigned' : 'Unassigned')}</p></div>
+          <div className="min-w-0 flex-1"><strong className="break-words">{selected.title}</strong><p className="mt-1 break-words text-sm text-ink-2">{selected.address} · {selected.assigneeName || (selected.assignee ? 'Responder assigned' : 'Unassigned')}</p></div>
           <Button variant="secondary" onClick={() => openDetail(selected.id)}>View report</Button>
         </div>}
       </Panel>
     </div>
-    <div className="grid gap-4 md:grid-cols-2"><BroadcastForm headlineRef={headlineRef} /><Panel title="Workspace activity"><p className="text-sm text-ink-2">{audit.length} recorded actions</p></Panel></div>
+    <div className="grid items-start gap-6 xl:grid-cols-2"><BroadcastForm headlineRef={headlineRef} /><Panel title="Workspace activity"><div className="flex flex-wrap items-center justify-between gap-4"><p className="text-sm text-ink-2">{audit.length} recorded actions</p><Button variant="secondary" onClick={() => go('activity')}>View activity</Button></div></Panel></div>
     <IncidentDrawer incident={incidents.find(i => i.id === detailId)} onClose={() => openDetail(null)} />
   </div>
 }

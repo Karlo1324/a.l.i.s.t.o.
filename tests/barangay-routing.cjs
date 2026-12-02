@@ -1,0 +1,21 @@
+const fs = require('node:fs')
+const assert = require('node:assert/strict')
+
+const migration = fs.readFileSync('supabase/migrations/202612010001_route_barangay_change_requests.sql', 'utf8')
+const normalization = fs.readFileSync('supabase/migrations/202612010002_normalize_barangay_names.sql', 'utf8')
+assert.match(migration, /if profile_area_id = area_id then/)
+assert.doesNotMatch(migration, /profile_area_id is not null then\s+raise exception 'Your profile already has a reporting area/)
+assert.match(migration, /r\.status = 'PENDING' and r\.barangay_id = staff_area_id/)
+assert.match(migration, /pending_request\.barangay_id <> staff_area_id/)
+assert.match(migration, /pending_request\.resident_id = auth\.uid\(\)/)
+assert.match(migration, /p\.account_status = 'ACTIVE'[\s\S]*p\.role in \('ADMIN', 'OFFICIAL'\)/)
+assert.doesNotMatch(migration, /staff_area_id := public\.official_reporting_area/)
+assert.match(normalization, /\^\(barangay\|brgy\[\.\]\?\)/)
+assert.match(normalization, /b\.psgc_code = selected_psgc_code/)
+
+const settings = fs.readFileSync('src/components/ProfileBarangaySettings.tsx', 'utf8')
+assert.match(settings, /Request barangay change/)
+assert.match(settings, /current reporting area stays active/i)
+assert.match(settings, /Already assigned to this barangay/)
+
+console.log('PASS: barangay changes route to destination staff and preserve the current assignment until approval.')

@@ -128,19 +128,22 @@ export function Verification() {
   return (
     <>
       <PageHeader title="Verification" subtitle="Accept valid reports or reject them with a reason before dispatch." actions={<><Button variant="secondary" onClick={refreshOfficialFeed}>Refresh</Button><span className="rounded-full bg-surface px-3 py-1.5 text-[13px] font-semibold shadow-card ring-1 ring-line">{queue.length} in queue</span></>} />
-      <div className="mb-6"><ResidentAreaAssignments /></div>
-      <div className="grid gap-4 xl:grid-cols-[300px_1fr]">
+      <details className="mb-6 rounded-2xl bg-surface ring-1 ring-line">
+        <summary className="cursor-pointer px-5 py-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">Barangay approval requests</summary>
+        <div className="px-4 pb-4"><ResidentAreaAssignments /></div>
+      </details>
+      <div className="grid items-start gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
         {/* Queue */}
-        <Panel bodyClass="p-2" className="xl:sticky xl:top-0 xl:max-h-[calc(100vh-140px)] xl:self-start">
+        <Panel title="Report queue" subtitle={`${shown.length} of ${queue.length} reports`} bodyClass="p-3" className="min-w-0 xl:sticky xl:top-0 xl:max-h-[calc(100vh-140px)] xl:self-start">
           <div className="p-1 pb-2">
             <SearchField value={q} onChange={setQ} placeholder="Filter queue" />
           </div>
           <div className="max-h-[300px] space-y-1 overflow-y-auto xl:max-h-[calc(100vh-220px)]">
             {shown.length === 0 && <EmptyState icon={ClipboardCheck} title={queue.length ? "No matching reports" : "Queue is clear"} body={queue.length ? "Try a different search." : "New reports will appear here."} />}
             {shown.map((i) => (
-              <button key={i.id} onClick={() => select(i.id)} className={cx('flex w-full gap-3 rounded-[14px] p-2.5 text-left transition', selId === i.id ? 'bg-accent-soft ring-1 ring-accent/30' : 'hover:bg-surface-2')}>
+              <button key={i.id} aria-pressed={selId === i.id} onClick={() => select(i.id)} className={cx('flex w-full gap-3 rounded-[14px] p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', selId === i.id ? 'bg-accent-soft ring-1 ring-accent/30' : 'hover:bg-surface-2')}>
                 <div className="relative shrink-0">
-                  <img src={i.photos[0]} alt="" className="h-12 w-12 rounded-[11px] object-cover" />
+                  {i.photos[0] ? <img src={i.photos[0]} alt="" className="h-12 w-12 rounded-[11px] object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-[11px] bg-surface-2"><Camera size={20} className="text-ink-3" /></div>}
                   <span className="absolute -right-1 -bottom-1">
                     <CategoryIcon category={i.category} size={20} solid />
                   </span>
@@ -148,7 +151,7 @@ export function Verification() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[13px] font-semibold">{i.title}</div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-3">
-                    <span className="font-mono">{i.code}</span> · {timeAgo(i.createdAt)}
+                    <span className="min-w-0 truncate" title={i.code}>{i.code}</span><span className="shrink-0">{timeAgo(i.createdAt)}</span>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-1">
                     <StatusPill status={i.status} size="sm" />
@@ -167,13 +170,13 @@ export function Verification() {
             <EmptyState icon={CircleCheck} title="All caught up" body="There are no reports waiting for verification." action={<Button onClick={() => ctx.go('assign')}>Go to dispatch</Button>} />
           </Panel>
         ) : (
-          <div key={inc.id} className="min-w-0 animate-fade-in space-y-4">
+          <div key={inc.id} className="min-w-0 space-y-6">
             {/* Header */}
             <div className="rounded-[22px] bg-surface p-5 shadow-card ring-1 ring-line">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[12px] text-ink-3">{inc.code}</span>
+                    <span className="break-all text-[12px] text-ink-3">{inc.code}</span>
                     <StatusPill status={inc.status} size="sm" />
                     {inc.danger && (
                       <span className="flex items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger">
@@ -192,7 +195,7 @@ export function Verification() {
                     </span>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex w-full flex-wrap gap-3 border-t border-line pt-4 [&>button]:grow sm:[&>button]:grow-0">
                   <Button variant="danger-tinted" icon={XCircle} onClick={() => setReject(true)}>
                     Reject
                   </Button>
@@ -228,13 +231,13 @@ export function Verification() {
               )}
             </div>
 
-            <div className="grid gap-4 2xl:grid-cols-[1fr_380px]">
+            <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_340px]">
               <div className="min-w-0 space-y-4">
                 {/* Photos */}
                 <Panel title="Photographs" subtitle={`${inc.photos.length} submitted`} icon={Camera} bodyClass="px-5 pb-5">
                   <div className="group relative overflow-hidden rounded-[16px] bg-surface-2">
-                    <img src={inc.photos[photo]} alt={`${inc.title} photo ${photo + 1}`} className="aspect-[16/9] w-full object-cover" />
-                    <button onClick={() => setLightbox(true)} aria-label="Expand photo" className="glass-strong absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full opacity-0 shadow-float transition group-hover:opacity-100">
+                    {inc.photos.length ? <img src={inc.photos[photo]} alt={`${inc.title} photo ${photo + 1}`} className="aspect-[16/9] w-full object-contain" /> : <div className="flex min-h-44 items-center justify-center gap-2 text-sm text-ink-2"><Camera size={20} />No photographs submitted</div>}
+                    <button disabled={!inc.photos.length} onClick={() => setLightbox(true)} aria-label="Expand photo" className="absolute top-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink shadow-float transition hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:hidden">
                       <Maximize2 size={16} />
                     </button>
                     <div className="glass-strong absolute bottom-3 left-3 rounded-full px-3 py-1 text-[11px] font-medium">
@@ -242,9 +245,9 @@ export function Verification() {
                     </div>
                   </div>
                   {inc.photos.length > 1 && (
-                    <div className="mt-3 flex gap-2">
+                    <div className="mt-3 flex gap-3 overflow-x-auto p-1">
                       {inc.photos.map((p, i) => (
-                        <button key={i} onClick={() => setPhoto(i)} className={cx('h-16 w-24 overflow-hidden rounded-[11px] ring-2 transition', i === photo ? 'ring-accent' : 'ring-transparent opacity-70 hover:opacity-100')}>
+                        <button key={i} aria-label={`View photo ${i + 1}`} aria-pressed={i === photo} onClick={() => setPhoto(i)} className={cx('h-16 w-24 shrink-0 overflow-hidden rounded-[11px] ring-2 transition', i === photo ? 'ring-accent' : 'ring-transparent opacity-70 hover:opacity-100')}>
                           <img src={p} alt="" className="h-full w-full object-cover" />
                         </button>
                       ))}

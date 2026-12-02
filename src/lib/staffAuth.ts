@@ -43,6 +43,11 @@ export interface MyProfileArea {
   } | null
 }
 
+export interface OfficialProfile {
+  full_name: string
+  nickname: string
+}
+
 export interface StaffResponder {
   id: string
   full_name: string
@@ -139,6 +144,29 @@ export async function manageAccounts(token: string, assignment?: { account_email
   }
   if (assignment) return []
   return await response.json() as { id: string; name: string; email: string; role: import('../data/meta').Role }[]
+}
+
+export async function inviteResponder(token: string, input: { email: string; full_name: string }) {
+  const response = await fetch(new URL('/functions/v1/admin-invite-responder', url), {
+    method: 'POST',
+    headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+  const result = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(result?.message || 'Could not register the responder.')
+  return result as { id: string; email: string; full_name: string }
+}
+
+export function renameResponder(token: string, responderId: string, newName: string) {
+  return staffRpc<null>(token, 'admin_rename_responder', { responder_id: responderId, new_name: newName })
+}
+
+export function getOfficialProfile(token: string) {
+  return staffRpc<OfficialProfile>(token, 'official_profile')
+}
+
+export function updateOfficialProfile(token: string, profile: OfficialProfile) {
+  return staffRpc<null>(token, 'update_official_profile', { full_name: profile.full_name, nickname: profile.nickname })
 }
 
 export function listResidentAccounts(token: string) {
