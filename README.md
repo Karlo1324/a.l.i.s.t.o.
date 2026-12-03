@@ -35,6 +35,10 @@ For an existing deployment, ask the project owner which migrations have already 
 - Two files are deployment-specific data changes. Review them separately with your database administrator. One assigns **all active admin and official profiles** to Binaton. The other grants admin access to a **specific email address** and requires its confirmed, active profile. On another deployment, apply only the assignments intended for that project. [Binaton assignment](supabase/migrations/202611250007_assign_staff_to_binaton.sql) · [Named administrator assignment](supabase/migrations/202611250010_assign_karlofamoso4_admin.sql)
 - Register and confirm a resident account to test submission. Assign the resident a reporting barangay. For staff testing, use a confirmed account with an active staff profile. An existing administrator can assign roles in **Users & Roles** and approve responder access requests. Use matching barangay assignments to test report delivery and dispatch.
 
+### Create incidents as staff
+
+Apply [the staff incident creation migration](supabase/migrations/202612040002_staff_create_incident.sql) before using **Incidents → Create → New incident**. Active officials and administrators can submit a manual report for their reporting area. It receives a regular report reference and enters Verification as Pending; creating it does not verify or dispatch it.
+
 ## Try the monitoring map with sample incidents
 
 Sign in to the staff dashboard, open the monitoring map, and select **Map filters → Preview sample incidents**. Use **Test place** to switch between **Barangay Binaton** and **Digos City (city center)**. Select **Last 30 days** and **Include resolved incidents** to see all six examples. Turn off the preview to return to workspace reports. Sample incidents are generated locally.

@@ -303,7 +303,7 @@ export function ReportFlow({ initialCategory, draft }: { initialCategory?: Categ
         {step === 2 && category && (
           <>
             <h1 className="text-[28px] font-bold tracking-[-0.02em]">Add photos</h1>
-            <p className="mt-1 text-[15px] text-ink-2">Add up to six photos. Larger photos are compressed to under 5 MB each.</p>
+            <p className="mt-1 text-[15px] text-ink-2">Add up to six photos. Larger photos are compressed to under 4 MB each.</p>
             {preparing && <p role="status" className="mt-2 text-sm text-ink-2">Preparing photos…</p>}
             <div className="mt-5 grid grid-cols-3 gap-2.5">
               {photos.map((p, i) => (

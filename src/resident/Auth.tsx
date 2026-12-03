@@ -1,9 +1,26 @@
 import { useState, type FormEvent } from 'react'
 import { Lock, Mail, User, X } from 'lucide-react'
 import { Button, Field, LogoMark, TextInput } from '../components/ui'
+import { LabelInput } from '../components/LabelInput'
+import { LoginPage } from '../components/ui/sign-in-page'
 import { useStore } from '../store'
 import { supabase } from '../lib/supabase'
 import { Screen, useNav } from './common'
+
+const authCardClass = 'mx-auto w-full max-w-md space-y-5 rounded-xl border border-line-2 bg-surface p-5 sm:p-7'
+
+function AuthHeading({ title, description }: { title: string; description: string }) {
+  return (
+    <header className="border-b border-line pb-5">
+      <div className="mb-4 flex items-center gap-2.5">
+        <span aria-hidden="true" className="flex"><LogoMark size={28} /></span>
+        <span className="text-xs font-bold tracking-widest text-accent">A.L.I.S.T.O.</span>
+      </div>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1>
+      <p className="mt-1 text-sm text-ink-2">{description}</p>
+    </header>
+  )
+}
 
 export function Login() {
   const nav = useNav()
@@ -46,9 +63,10 @@ export function Login() {
   }
 
   return (
-    <Screen title="Sign in" large={false} onBack={() => nav.setStage('onboarding')} bottomPad={false} className="auth-page">
-      <form onSubmit={handleSignIn} className="auth-surface relative space-y-5 overflow-hidden rounded-2xl border border-line p-5 py-6 shadow-card">
-        <LogoMark size={60} />
+    <Screen headerless bottomPad={false}>
+      <LoginPage onBack={() => nav.setStage('onboarding')}>
+      <form onSubmit={handleSignIn} className="space-y-5">
+        <AuthHeading title="Sign in" description="Access your community reporting workspace." />
 
         {error && (
           <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-500">
@@ -56,29 +74,10 @@ export function Login() {
           </p>
         )}
 
-        <Field label="Email">
-          <TextInput
-            icon={Mail}
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="username"
-            required
-          />
-        </Field>
-
-        <Field label="Password">
-          <TextInput
-            icon={Lock}
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
-        </Field>
+        <LabelInput label="Email" name="email" type="email" value={email}
+          onChange={e => setEmail(e.target.value)} autoComplete="username" required />
+        <LabelInput label="Password" name="password" type="password" value={password}
+          onChange={e => setPassword(e.target.value)} autoComplete="current-password" required />
 
         <Button type="submit" disabled={loading || !email || !password} className="w-full">
           {loading ? 'Signing in...' : 'Sign in'}
@@ -120,6 +119,7 @@ export function Login() {
           Guest reports stay in this workspace until you refresh. No account is created.
         </p>
       </form>
+      </LoginPage>
     </Screen>
   )
 }
@@ -176,9 +176,9 @@ export function Register() {
   }
 
   return (
-    <Screen title="Create account" onBack={() => nav.setStage('login')} className="auth-page">
-      <form onSubmit={handleSignUp} className="auth-surface relative space-y-5 overflow-hidden rounded-2xl border border-line p-5 py-6 shadow-card">
-        <LogoMark size={60} />
+    <Screen large={false} onBack={() => nav.setStage('login')} bottomPad={false} className="bg-bg px-4 pb-6 pt-16">
+      <form onSubmit={handleSignUp} className={authCardClass}>
+        <AuthHeading title="Create account" description="Register as a resident or request responder access." />
 
         {error && (
           <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-500">
@@ -223,7 +223,7 @@ export function Register() {
                 type="button"
                 aria-pressed={accountType === type}
                 onClick={() => setAccountType(type)}
-                className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition ${accountType === type ? 'bg-surface text-accent shadow-sm' : 'text-ink-2 hover:bg-surface'}`}
+                className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition ${accountType === type ? 'bg-accent-soft text-accent' : 'text-ink-2 hover:bg-surface'}`}
               >
                 {type === 'resident' ? 'Resident' : 'Responder'}
               </button>

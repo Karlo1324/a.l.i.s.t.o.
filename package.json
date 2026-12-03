@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+        "dev:api": "node --experimental-strip-types server/dev.ts",
+        "typecheck:api": "tsc --project server/tsconfig.json",
+        "test:evidence": "node --experimental-strip-types --test tests/evidence-api.test.ts tests/evidence-client.cjs tests/cloudinary-migration.cjs",
     "build": "vite build",
     "test": "node tests/empty-workspace.cjs",
     "typecheck:functions": "tsc --project supabase/functions/tsconfig.json",

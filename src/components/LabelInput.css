@@ -1,0 +1,101 @@
+.label-input {
+  position: relative;
+}
+
+.label-input-field {
+  display: block;
+  width: 100%;
+  height: 3.25rem;
+  border: 1px solid var(--line-2);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding-inline: 1.25rem;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.label-input-field:focus {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.label-input[data-secret='true'] .label-input-field {
+  padding-inline-end: 3rem;
+}
+
+.label-input-label {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: 50%;
+  padding-inline: .25rem;
+  color: var(--ink-2);
+  line-height: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.label-input-label::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+  clip-path: inset(0 50%);
+}
+
+.label-input-letters {
+  position: relative;
+  white-space: pre;
+}
+
+.label-input-letters > span {
+  display: inline-block;
+}
+
+.label-input-field:is(:focus, :not(:placeholder-shown), :autofill) + .label-input-label {
+  top: 0;
+  font-size: .8125rem;
+}
+
+.label-input-field:is(:focus, :not(:placeholder-shown), :autofill) + .label-input-label::before {
+  clip-path: inset(0);
+}
+
+.label-input-field:focus + .label-input-label {
+  color: var(--accent);
+}
+
+.label-input-eye {
+  position: absolute;
+  inset-inline-end: .375rem;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: .75rem;
+  color: var(--ink-2);
+}
+
+.label-input-eye:hover {
+  background: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .label-input-label {
+    transition: top 150ms ease, font-size 150ms ease, color 150ms ease;
+  }
+
+  .label-input-label::before {
+    transition: clip-path 150ms ease;
+  }
+
+  .label-input-field:focus:placeholder-shown + .label-input-label .label-input-letters > span {
+    animation: label-input-hop 200ms ease calc(var(--letter) * 9ms);
+  }
+
+  @keyframes label-input-hop {
+    50% { transform: translateY(-.15em); }
+  }
+}

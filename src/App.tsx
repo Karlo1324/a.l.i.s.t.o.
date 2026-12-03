@@ -36,10 +36,10 @@ function Shell() {
   return <Landing onResident={() => setView('resident')} onAdmin={() => setView('admin')} themeToggle={<ThemeToggle />} />
 }
 
-export function ThemeToggle({ className }: { className?: string }) {
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const { dark, setTheme } = useStore()
   return (
-    <button onClick={event => setTheme(dark ? 'light' : 'dark', event.currentTarget)} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} className={cx('flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink-2 shadow-card ring-1 ring-line transition hover:text-ink', className)}>
+    <button onClick={event => setTheme(dark ? 'light' : 'dark', event.currentTarget)} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} className={cx('flex items-center justify-center rounded-full bg-surface text-ink-2 transition hover:text-ink', compact ? 'h-9 w-9 shrink-0 border border-[var(--line-2)]' : 'h-10 w-10 shadow-card ring-1 ring-line')}>
       {dark ? <Sun size={18} /> : <Moon size={18} />}
     </button>
   )

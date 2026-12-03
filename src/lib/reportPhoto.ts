@@ -1,4 +1,4 @@
-export const MAX_REPORT_PHOTO_BYTES = 5_000_000
+export const MAX_REPORT_PHOTO_BYTES = 4_000_000
 
 export async function prepareReportPhoto(file: File): Promise<Blob> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {

@@ -45,6 +45,10 @@ Store the result separately from the resident’s original text. Keep the origin
 
 Goal: flag reports that may describe the same incident.
 
+In the staff web app, **Verification** flags nearby possible duplicates in the queue and automatically runs the ML check when staff opens a report. Staff can rerun it with **Check with ML**. The check scores up to 50 reports already visible in the staff feed, using the configured radius and a 24-hour window. It shows up to five suggestions. Use **Compare reports** to review a match, then **Keep matched report** to open a confirmation for rejecting the current report as a duplicate of the matched reference. The kept report is not automatically verified, and the system does not reject or merge reports on its own. If ML is unavailable, the nearby suggestions remain available.
+
+For local use, start the web app (`npm run dev`), the Node API (`npm run dev:api`), and `python3 -m uvicorn server:app --app-dir ml-model`. Set `ALISTO_ML_URL=http://127.0.0.1:8000` and `ALISTO_ML_SECRET` in the Node API environment, and set the same `ALISTO_ML_SECRET` in the Python process environment. The Node API also needs the Supabase URL and anon key to verify that callers have an active staff profile. Do not put the ML secret in a `VITE_` variable. In deployment, use the reachable HTTPS origin of the ML service.
+
 Inputs:
 
 - New and existing report coordinates

@@ -1,3 +1,5 @@
+import type { Category } from '../data/meta'
+
 export type StaffRole = 'admin' | 'official'
 export interface StaffSession {
   token: string
@@ -93,7 +95,16 @@ async function staffRpc<T>(token: string, operation: string, body: Record<string
   return (responseBody.trim() ? JSON.parse(responseBody) : null) as T
 }
 
-export async function staffProfile(token: string, accountId?: string, accountEmail?: string) {
+export async function createStaffIncident(token: string, report: {
+  id: string; category: Category; title: string; description: string; landmark: string;
+  lat: number; lng: number; affected: number; danger: boolean
+}) {
+  const reference = await staffRpc<string>(token, 'staff_create_incident', { d: report })
+  if (typeof reference !== 'string' || !reference.startsWith('ALI-')) throw new Error('The server did not return a report reference. Retry this submission.')
+  return reference
+}
+
+export async function staffProfile(token: string) {
   const response = await fetch(new URL('/rest/v1/rpc/current_staff_profile', url), {
     method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + token }, cache: 'no-store',
   })
@@ -103,9 +114,7 @@ export async function staffProfile(token: string, accountId?: string, accountEma
   const rawRole = profile?.role?.toLowerCase()
   const role = rawRole === 'responder' ? 'official' : rawRole
   if (!profile?.id || !['admin', 'official'].includes(role)) {
-    const accountHint = accountId ? ` Your signed-in account ID ends in ${accountId.slice(-6)}.` : ''
-    const emailHint = accountEmail ? ` The signed-in email is ${accountEmail}.` : ''
-    throw new Error('This account has no active administrator or responder role.' + accountHint + emailHint)
+    throw new Error('This account doesn’t have access to the staff portal. Try your assigned staff account, or contact your A.L.I.S.T.O. administrator for help.')
   }
   return { id: String(profile.id), name: String(profile.full_name), role: role as StaffRole }
 }
@@ -119,7 +128,7 @@ export async function signInStaff(identity: { email: string } | { phone: string 
   if (!response.ok) throw new Error('Unable to sign in with those credentials.')
   const auth = await response.json()
   if (!auth.access_token || !(auth.expires_in > 0)) throw new Error('Invalid sign-in response.')
-  const profile = await staffProfile(auth.access_token, auth.user?.id, auth.user?.email)
+  const profile = await staffProfile(auth.access_token)
   if (profile.id !== auth.user?.id) throw new Error('Staff profile does not match the signed-in account.')
   return { ...profile, token: auth.access_token, expiresAt: Date.now() + auth.expires_in * 1000, email: auth.user?.email ?? '' }
 }

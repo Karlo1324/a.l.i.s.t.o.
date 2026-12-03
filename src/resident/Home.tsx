@@ -8,7 +8,7 @@ import type { Announcement } from '../data/records'
 import { useStore } from '../store'
 import { Screen, useNav } from './common'
 import UseAnimations from 'react-useanimations'
-import notification3 from 'react-useanimations/lib/notification3'
+import notification4 from 'react-useanimations/lib/notification4'
 
 export const LEVEL: Record<Announcement['level'], { color: string; label: string }> = {
   critical: { color: '#e5372a', label: 'Critical' }, warning: { color: '#ef8a2b', label: 'Warning' },
@@ -20,7 +20,7 @@ export function Home() {
   const { resident, signedIn, incidents, residentNotifs } = useStore()
   const mine = incidents.filter((i) => i.reporter.id === resident.id && !['resolved','rejected'].includes(i.status))
   const unread = residentNotifs.filter((n) => !n.read).length
-  return <Screen title="Home" right={<button type="button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} onClick={() => nav.push({name:'notifications'})} className="relative grid size-10 place-items-center rounded-full bg-surface text-ink shadow-card ring-1 ring-line"><UseAnimations animation={notification3} size={26} strokeColor="currentColor" autoplay={unread > 0} /><span className="sr-only">Notifications</span>{unread > 0 && <span aria-hidden="true" className="absolute right-1 top-1 size-2 rounded-full bg-danger"/>}</button>}>
+  return <Screen title="Home" right={<button type="button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} onClick={() => nav.push({name:'notifications'})} className="relative grid size-10 place-items-center rounded-full bg-surface text-ink shadow-card ring-1 ring-line"><UseAnimations animation={notification4} size={32} strokeColor="currentColor" autoplay={unread > 0} /><span className="sr-only">Notifications</span>{unread > 0 && <span aria-hidden="true" className="absolute right-1 top-1 size-2 rounded-full bg-danger"/>}</button>}>
     <div className="space-y-6 px-4">
       <div className="rounded-2xl bg-surface p-4 text-sm text-ink-2 ring-1 ring-line">{signedIn ? resident.name : 'Guest workspace'} · records clear on refresh.</div>
       <Button size="lg" className="w-full" icon={Plus} onClick={() => nav.push({name:'report'})}>Add an incident</Button>

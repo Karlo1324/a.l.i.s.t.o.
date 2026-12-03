@@ -114,7 +114,7 @@ export function Assignment() {
           </Panel>
         ) : (
           <div key={inc.id} className="min-w-0 space-y-6">
-            <div className="flex flex-wrap items-center gap-4 rounded-[22px] bg-surface p-4 shadow-card ring-1 ring-line">
+            <div className="staff-tilt-card flex flex-wrap items-center gap-4 rounded-[22px] bg-surface p-4 shadow-card ring-1 ring-line">
               {inc.photos[0] ? <img src={inc.photos[0]} alt="" className="h-16 w-16 rounded-[14px] object-cover" /> : <CategoryIcon category={inc.category} size={48} />}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">

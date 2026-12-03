@@ -49,6 +49,7 @@ export function MyReports() {
                     <span className="text-[12px] text-ink-3">{timeAgo(i.updatedAt)}</span>
                   </div>
                   <div className="mt-0.5 truncate text-[16px] font-semibold">{i.title}</div>
+                  {i.photoLoadError && <p role="status" className="mt-1 text-[13px] text-danger">{i.photoLoadError}</p>}
                   <div className="truncate text-[13px] text-ink-3">
                     {i.code} · {i.address}
                   </div>
@@ -121,6 +122,7 @@ export function ReportDetail({ id }: { id: string }) {
       </div>
 
       <div className="relative -mt-6 rounded-t-[28px] bg-bg px-4 pt-5">
+        {inc.photoLoadError && <p role="status" className="mb-4 rounded-[14px] bg-danger-soft p-3 text-[13px] text-danger">{inc.photoLoadError}</p>}
         <div className="px-1">
           <div className="flex min-w-0 flex-col items-start gap-1">
             <CategoryTag category={inc.category} />

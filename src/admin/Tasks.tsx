@@ -110,7 +110,7 @@ export function Tasks() {
                       onDragStart={() => setDragId(t.id)}
                       onDragEnd={() => setDragId(null)}
                       onClick={() => setOpen(t.id)}
-                      className={cx('cursor-pointer rounded-[18px] bg-surface p-3.5 shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-float', dragId === t.id && 'opacity-50', canMove && t.status !== 'resolved' && 'active:cursor-grabbing')}
+                      className={cx('staff-tilt-card cursor-pointer rounded-[18px] bg-surface p-3.5 shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-float', dragId === t.id && 'opacity-50', canMove && t.status !== 'resolved' && 'active:cursor-grabbing')}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2.5">

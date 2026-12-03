@@ -1,29 +1,39 @@
 import base64
 import io
-import os
+import binascii
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 import numpy as np
 from PIL import Image, ImageStat
 
 MODEL_VERSION = "2026-01-01"
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_IMAGE_PIXELS = 4_000_000
+MAX_BASE64_LENGTH = 4 * ((MAX_IMAGE_BYTES + 2) // 3)
 
 
 def _load_image(payload: Dict[str, Any]) -> Optional[Image.Image]:
     image_b64 = payload.get("image_base64")
-    image_path = payload.get("image_path")
+    if not isinstance(image_b64, str):
+        return None
+    if image_b64.startswith("data:"):
+        header, separator, image_b64 = image_b64.partition(",")
+        if not separator or not header.lower().startswith("data:image/") or not header.lower().endswith(";base64") or len(header) > 128:
+            return None
+    if not image_b64 or len(image_b64) > MAX_BASE64_LENGTH:
+        return None
 
     try:
-        if image_b64:
-            if "," in image_b64:
-                image_b64 = image_b64.split(",", 1)[1]
-            raw = base64.b64decode(image_b64)
-            return Image.open(io.BytesIO(raw)).convert("RGB")
-        if image_path and os.path.exists(image_path):
-            return Image.open(image_path).convert("RGB")
-    except Exception:
+        raw = base64.b64decode(image_b64, validate=True)
+        if len(raw) > MAX_IMAGE_BYTES:
+            return None
+        with Image.open(io.BytesIO(raw)) as image:
+            width, height = image.size
+            if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
+                return None
+            return image.convert("RGB")
+    except (ValueError, TypeError, OSError, SyntaxError, binascii.Error, Image.DecompressionBombError):
         return None
-    return None
 
 
 def analyze_photo(
@@ -33,11 +43,12 @@ def analyze_photo(
     """
     Expected payload keys:
       - image_base64: Optional[str]
-      - image_path: Optional[str]
+
       - category: Optional[str]
       - description: Optional[str]
     """
-    category = (payload.get("category") or "").strip().lower()
+    category_value = payload.get("category")
+    category = category_value.strip().lower()[:200] if isinstance(category_value, str) else ""
     img = _load_image(payload)
 
     if img is None:

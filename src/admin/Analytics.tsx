@@ -27,8 +27,8 @@ export function Analytics() {
       <Kpi label="Average time to arrive" value={responseMinutes.length ? `${Math.round(responseMinutes.reduce((a,b)=>a+b,0)/responseMinutes.length)} min` : '—'} icon={Clock} color="#0ea5b7" />
     </div>
     {!list.length ? <Panel><EmptyState icon={Inbox} title="No data for this period" body="Charts will appear once reports are added. No sample metrics are included." /></Panel> : <div className="grid gap-5 lg:grid-cols-2">
-      <Panel title="Reports by category"><div className="flex flex-wrap items-center gap-6"><Donut data={categories} center={{value:String(list.length),label:'reports'}} /><div className="space-y-2">{categories.map((c) => <div key={c.label} className="text-sm">{c.label}: {c.value}</div>)}</div></div></Panel>
-      <Panel title="Current report status"><BarChart data={statuses} labels={STATUS_KEYS.map((s) => STATUSES[s].label)} highlightLast={false} /></Panel>
+      <Panel title="Reports by category" subtitle={`Last ${days} days`}><div className="flex flex-wrap items-center gap-6"><Donut data={categories} center={{value:String(list.length),label:'reports'}} /><ul className="min-w-40 flex-1 space-y-2">{categories.map((c) => <li key={c.label} className="flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-2 text-sm"><span className="size-2 rounded-full" style={{ background: c.color }} /><span className="flex-1 text-ink-2">{c.label}</span><strong className="tabular-nums">{c.value}</strong></li>)}</ul></div></Panel>
+      <Panel title="Current report status" subtitle="Workflow stage for reports in this period"><BarChart data={statuses} labels={STATUS_KEYS.map((s) => STATUSES[s].label)} highlightLast={false} /></Panel>
     </div>}
   </>
 }

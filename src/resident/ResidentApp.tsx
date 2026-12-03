@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { ClipboardList, House, Plus, UserRound } from 'lucide-react'
 import UseAnimations from 'react-useanimations'
 import home from 'react-useanimations/lib/home'
@@ -6,17 +6,27 @@ import map from 'react-useanimations/lib/map'
 import { Toaster } from '../components/ui'
 import { cx } from '../lib/format'
 import { useStore } from '../store'
-import { Forgot, Login, Register } from './Auth'
+import { PageSkeleton } from '../components/ui/page-skeleton'
 import { NavCtx, type Nav, type Route, type Stage, type Tab } from './common'
-import { GoBagSheet, Home, HotlinesSheet } from './Home'
-import { MapScreen } from './MapScreen'
-import { AnnouncementDetail, Notifications } from './Notifications'
-import { Onboarding } from './Onboarding'
 import { PhoneFrame } from './PhoneFrame'
-import { NotifSettings, PersonalInfo, Profile } from './Profile'
-import { ReportFlow } from './ReportFlow'
-import { MyReports, ReportDetail } from './Reports'
 import type { Category } from '../data/meta'
+
+const Forgot = lazy(() => import('./Auth').then(m => ({ default: m.Forgot })))
+const Login = lazy(() => import('./Auth').then(m => ({ default: m.Login })))
+const Register = lazy(() => import('./Auth').then(m => ({ default: m.Register })))
+const Home = lazy(() => import('./Home').then(m => ({ default: m.Home })))
+const GoBagSheet = lazy(() => import('./Home').then(m => ({ default: m.GoBagSheet })))
+const HotlinesSheet = lazy(() => import('./Home').then(m => ({ default: m.HotlinesSheet })))
+const MapScreen = lazy(() => import('./MapScreen').then(m => ({ default: m.MapScreen })))
+const AnnouncementDetail = lazy(() => import('./Notifications').then(m => ({ default: m.AnnouncementDetail })))
+const Notifications = lazy(() => import('./Notifications').then(m => ({ default: m.Notifications })))
+const Onboarding = lazy(() => import('./Onboarding').then(m => ({ default: m.Onboarding })))
+const NotifSettings = lazy(() => import('./Profile').then(m => ({ default: m.NotifSettings })))
+const PersonalInfo = lazy(() => import('./Profile').then(m => ({ default: m.PersonalInfo })))
+const Profile = lazy(() => import('./Profile').then(m => ({ default: m.Profile })))
+const ReportFlow = lazy(() => import('./ReportFlow').then(m => ({ default: m.ReportFlow })))
+const MyReports = lazy(() => import('./Reports').then(m => ({ default: m.MyReports })))
+const ReportDetail = lazy(() => import('./Reports').then(m => ({ default: m.ReportDetail })))
 
 export type ResidentJump = 'onboarding' | 'login' | 'register' | 'forgot' | 'home' | 'report' | 'map' | 'reports' | 'reportDetail' | 'notifications' | 'profile'
 
@@ -93,28 +103,36 @@ export function ResidentApp({ framed, jump }: { framed: boolean; jump?: { to: Re
   return (
     <PhoneFrame framed={framed}>
       <NavCtx.Provider value={nav}>
-        {stage === 'onboarding' && <Onboarding />}
-        {stage === 'login' && !signedIn && (sessionCheck === 'ready' ? <Login /> : <div role="status" className="p-6">{sessionCheck === 'checking' ? 'Restoring your account…' : <button onClick={retrySessionCheck}>Retry session check</button>}</div>)}
-        {stage === 'register' && <Register />}
-        {stage === 'forgot' && <Forgot />}
+        {stage !== 'app' && <Suspense key={stage} fallback={<PageSkeleton layout="form" className="pt-12" />}>
+          {stage === 'onboarding' && <Onboarding />}
+          {stage === 'login' && !signedIn && (sessionCheck === 'ready' ? <Login /> : sessionCheck === 'checking' ? <PageSkeleton layout="form" label="Restoring your account…" className="pt-12" /> : <div className="p-6"><button onClick={retrySessionCheck}>Retry session check</button></div>)}
+          {stage === 'register' && <Register />}
+          {stage === 'forgot' && <Forgot />}
+        </Suspense>}
         {stage === 'app' && (
           <>
             <div key={tab} className="absolute inset-0 animate-fade-in">
-              {tab === 'home' && <Home />}
-              {tab === 'map' && <MapScreen />}
-              {tab === 'reports' && <MyReports />}
-              {tab === 'profile' && <Profile />}
+              <Suspense fallback={<PageSkeleton layout={tab === 'map' ? 'map' : tab === 'home' ? 'dashboard' : 'list'} className="pt-12" />}>
+                {tab === 'home' && <Home />}
+                {tab === 'map' && <MapScreen />}
+                {tab === 'reports' && <MyReports />}
+                {tab === 'profile' && <Profile />}
+              </Suspense>
             </div>
             {stack.map((r, i) => (
               <div key={`${i}-${r.name}-${'id' in r ? r.id : ''}`} className={cx('absolute inset-0 bg-bg shadow-[-20px_0_40px_-20px_rgba(0,0,0,.25)]', r.name === 'report' ? 'animate-sheet' : 'animate-slide-in')} style={{ zIndex: 40 + i }}>
-                {renderRoute(r)}
+                <Suspense fallback={<PageSkeleton layout={r.name === 'report' || r.name === 'personal' ? 'form' : 'list'} className="pt-12" />}>
+                  {renderRoute(r)}
+                </Suspense>
               </div>
             ))}
             <TabBar hidden={stack.length > 0} tab={tab} onTab={nav.setTab} onReport={() => nav.push({ name: 'report' })} />
           </>
         )}
-        <HotlinesSheet open={sheet === 'hotlines'} onClose={() => setSheet(null)} />
-        <GoBagSheet open={sheet === 'gobag'} onClose={() => setSheet(null)} />
+        <Suspense fallback={sheet && <div className="absolute inset-x-0 bottom-0 z-40 rounded-t-2xl bg-surface"><PageSkeleton /></div>}>
+          <HotlinesSheet open={sheet === 'hotlines'} onClose={() => setSheet(null)} />
+          <GoBagSheet open={sheet === 'gobag'} onClose={() => setSheet(null)} />
+        </Suspense>
         <Toaster scoped />
       </NavCtx.Provider>
     </PhoneFrame>

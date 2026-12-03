@@ -44,7 +44,7 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         {eyebrow && <div className="mb-1 text-[13px] font-semibold text-ink-3">{eyebrow}</div>}
-        <h1 className="text-[30px] leading-tight font-bold tracking-[-0.025em]">{title}</h1>
+        <h1 className="text-3xl leading-tight font-medium tracking-tight sm:text-[40px]">{title}</h1>
         {subtitle && <p className="mt-1 text-[15px] text-ink-2">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -54,7 +54,7 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
 
 export function Panel({ title, subtitle, action, children, className, bodyClass, icon: Icon }: { title?: ReactNode; subtitle?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; icon?: LucideIcon }) {
   return (
-    <section className={cx('flex flex-col rounded-[22px] bg-surface shadow-card ring-1 ring-line', className)}>
+    <section className={cx('staff-tilt-card flex flex-col rounded-[26px] border border-line bg-surface', className)}>
       {title && (
         <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -75,7 +75,7 @@ export function Panel({ title, subtitle, action, children, className, bodyClass,
 export function Kpi({ label, value, delta, good, icon: Icon, color, spark, onClick, suffix }: { label: string; value: ReactNode; delta?: string; good?: boolean; icon: LucideIcon; color: string; spark?: number[]; onClick?: () => void; suffix?: string }) {
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag onClick={onClick} className={cx('group relative overflow-hidden rounded-[22px] bg-surface p-5 text-left shadow-card ring-1 ring-line', onClick && 'transition hover:-translate-y-0.5 hover:shadow-float')}>
+    <Tag onClick={onClick} className={cx('staff-tilt-card group relative overflow-hidden rounded-[26px] border border-line bg-surface p-5 text-left', onClick && 'transition hover:-translate-y-0.5 hover:shadow-float')}>
       <div className="flex items-center justify-between">
         <span className="flex h-9 w-9 items-center justify-center rounded-[11px]" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}>
           <Icon size={18} />

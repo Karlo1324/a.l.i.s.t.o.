@@ -34,6 +34,7 @@ export interface Incident {
   lat: number
   lng: number
   photos: string[]
+  photoLoadError?: string
   createdAt: Date
   updatedAt: Date
   assignee?: string

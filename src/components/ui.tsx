@@ -179,7 +179,7 @@ export function IconButton({ icon: Icon, label, badge, className, size = 40, ...
 export function Card({ className, children, onClick, padded = true }: { className?: string; children: ReactNode; onClick?: () => void; padded?: boolean }) {
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag onClick={onClick} className={cx('block rounded-[22px] bg-surface text-left shadow-card ring-1 ring-line', padded && 'p-5', onClick && 'transition hover:-translate-y-px hover:shadow-float active:scale-[0.99]', className)}>
+    <Tag onClick={onClick} className={cx('staff-tilt-card block rounded-[22px] bg-surface text-left shadow-card ring-1 ring-line', padded && 'p-5', onClick && 'transition hover:-translate-y-px hover:shadow-float active:scale-[0.99]', className)}>
       {children}
     </Tag>
   )

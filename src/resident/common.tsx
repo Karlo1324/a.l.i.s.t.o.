@@ -7,7 +7,9 @@ import { toLatLng } from '../lib/geo'
 export type Stage = 'onboarding' | 'login' | 'register' | 'forgot' | 'app'
 export type Tab = 'home' | 'map' | 'reports' | 'profile'
 export type Route =
-  | { name: 'report'; category?: string; draftId?: string }  | { name: 'notifications' }
+  | { name: 'report'; category?: string; draftId?: string }
+  | { name: 'reportDetail'; id: string }
+  | { name: 'notifications' }
   | { name: 'announcement'; id: string }
   | { name: 'notifSettings' }
   | { name: 'personal' }

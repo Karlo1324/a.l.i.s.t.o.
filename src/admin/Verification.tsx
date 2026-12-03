@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
   BadgeCheck,
@@ -21,13 +21,15 @@ import {
   XCircle,
 } from 'lucide-react'
 import { MapView } from '../components/Map'
-import { AIBadge, Avatar, Button, CategoryIcon, CategoryTag, Checkbox, EmptyState, Field, Modal, SearchField, StatusPill, TextArea } from '../components/ui'
+import { AIBadge, Avatar, Button, CategoryIcon, CategoryTag, EmptyState, Field, Modal, SearchField, StatusPill, TextArea } from '../components/ui'
 import { CATEGORIES, type Category } from '../data/meta'
 import type { Incident } from '../data/records'
-import { cx, fmtDateTime, fmtTime, timeAgo } from '../lib/format'
+import { cx, fmtDateTime, timeAgo } from '../lib/format'
+import { toLatLng } from '../lib/geo'
 import { useStore } from '../store'
 import { PageHeader, Panel, Select, useAdmin } from './common'
 import { ResidentAreaAssignments } from './ResidentAreaAssignments'
+import { EvidencePhoto } from './EvidencePhoto'
 
 const REJECT_REASONS = ['Duplicate of an existing report', 'Insufficient evidence / unclear photos', 'Location outside barangay jurisdiction', 'Not an incident / out of scope', 'Already resolved on inspection', 'Other']
 
@@ -46,11 +48,9 @@ export function Verification() {
     [incidents],
   )
   const [selId, setSelId] = useState<string | null>(ctx.param && queue.find((q) => q.id === ctx.param) ? ctx.param : queue[0]?.id ?? null)
-  useEffect(() => {
-    if (!selId && queue.length) setSelId(queue.find(item => item.id === ctx.param)?.id ?? queue[0].id)
-  }, [selId, queue, ctx.param])
   const [q, setQ] = useState('')
-  const inc = incidents.find((i) => i.id === selId)
+  const [queueStatus, setQueueStatus] = useState<'all' | 'pending' | 'review'>('all')
+  const inc = queue.find((i) => i.id === selId)
   const [photo, setPhoto] = useState(0)
   const [lightbox, setLightbox] = useState(false)
   const [checks, setChecks] = useState<Record<string, boolean>>({})
@@ -79,14 +79,22 @@ export function Verification() {
     }
   }
 
-  const select = (id: string) => {
+  const select = useCallback((id: string | null) => {
     setSelId(id)
     setPhoto(0)
     setChecks({})
-  }
+    setCompare(null)
+    setLightbox(false)
+    setReject(false)
+    setAskInfo(false)
+    setApplyAI(null)
+  }, [])
+  useEffect(() => {
+    if (!inc && queue.length) select(queue.find(item => item.id === ctx.param)?.id ?? queue[0].id)
+  }, [inc, queue, ctx.param, select])
 
-  const dups = useMemo(() => {
-    if (!inc) return []
+  const [ml, setMl] = useState<{ id: string; loading?: boolean; error?: string; matches?: { candidate_id: string; distance_m: number; score: number }[] }>()
+  const findNearby = useCallback((inc: Incident) => {
     return incidents
       .filter((o) => o.id !== inc.id && o.status !== 'rejected')
       .map((o) => {
@@ -99,17 +107,65 @@ export function Verification() {
       })
       .filter((x) => x.listed || (x.d <= ctx.settings.dupRadius && x.hrs < 24 && x.score >= 55))
       .sort((a, b) => b.score - a.score)
-  }, [inc, incidents, ctx.settings.dupRadius])
+  }, [incidents, ctx.settings.dupRadius])
+  const nearby = useMemo(() => inc ? findNearby(inc) : [], [inc, findNearby])
+  const possibleDuplicates = useMemo(() => new Set(queue.filter(item => findNearby(item).length > 0).map(item => item.id)), [queue, findNearby])
+
+  const mlResult = ml?.id === inc?.id ? ml : undefined
+  const dups = mlResult?.matches ? mlResult.matches.flatMap(match => {
+    const o = incidents.find(item => item.id === match.candidate_id && item.id !== inc?.id && item.status !== 'rejected')
+    return o ? [{ o, d: match.distance_m, score: Math.round(match.score * 100) }] : []
+  }) : nearby
+
+  const [mlRetry, setMlRetry] = useState(0)
+  const checkDuplicates = useCallback(async (signal: AbortSignal) => {
+    if (!inc) return
+    const id = inc.id
+    setMl({ id, loading: true })
+    const fields = (item: Incident) => {
+      const [latitude, longitude] = toLatLng(item)
+      return { id: item.id, category: item.category, title: item.title.slice(0, 160), description: item.description.slice(0, 800),
+        latitude, longitude, created_at: item.createdAt.toISOString(), status: item.status }
+    }
+    try {
+      const candidates = incidents.filter(item => item.id !== id && item.status !== 'rejected' && item.category === inc.category &&
+        Math.abs(item.createdAt.getTime() - inc.createdAt.getTime()) <= 24 * 3600e3)
+        .sort((a, b) => distM(a, inc) - distM(b, inc)).slice(0, 50).map(fields)
+      const response = await fetch('/api/duplicates', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ctx.token}` },
+        body: JSON.stringify({ report: fields(inc), candidates, max_distance_m: ctx.settings.dupRadius }),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      })
+      const result = await response.json()
+      if (!response.ok || !Array.isArray(result.candidates)) throw new Error('ML duplicate detection is unavailable.')
+      if (signal?.aborted) return
+      setChecks(previous => ({ ...previous, dup: false }))
+      setMl({ id, matches: result.candidates.slice(0, 5).filter((m: unknown) => {
+        const match = m as Partial<{ candidate_id: string; distance_m: number; score: number }> | null
+        return match && typeof match.candidate_id === 'string' && typeof match.distance_m === 'number' && Number.isFinite(match.distance_m) &&
+          typeof match.score === 'number' && match.score >= 0 && match.score <= 1
+      }) })
+    } catch {
+      if (!signal?.aborted) setMl({ id, error: 'ML check unavailable. Showing nearby suggestions instead.' })
+    }
+  }, [inc, incidents, ctx.settings.dupRadius, ctx.token])
+  useEffect(() => {
+    const controller = new AbortController()
+    void checkDuplicates(controller.signal)
+    return () => controller.abort()
+  }, [checkDuplicates, mlRetry])
 
   const CHECKS = [
     { k: 'photo', l: 'Photos are authentic and match the description' },
     { k: 'loc', l: 'Location confirmed within barangay boundary' },
-    { k: 'dup', l: dups.length ? `Reviewed ${dups.length} possible duplicate${dups.length > 1 ? 's' : ''}` : 'No duplicates found' },
+    { k: 'dup', l: dups.length ? `I reviewed ${dups.length} possible duplicate${dups.length > 1 ? 's' : ''}` : 'Duplicate check reviewed' },
     { k: 'cat', l: 'Category and details are accurate' },
   ]
   const doneChecks = CHECKS.filter((c) => checks[c.k]).length
 
-  const shown = queue.filter((i) => !q || `${i.code} ${i.title} ${i.address}`.toLowerCase().includes(q.toLowerCase()))
+  const query = q.trim().toLowerCase()
+  const shown = queue.filter(i => (queueStatus === 'all' || i.status === queueStatus) && (!query || `${i.code} ${i.title} ${i.address}`.toLowerCase().includes(query)))
+  const duplicateReviewRequired = dups.length > 0 && !checks.dup
   const aiLow = inc?.ai ? inc.ai.confidence * 100 < ctx.settings.aiThreshold : false
   const nextId = () => queue.find((x) => x.id !== selId)?.id ?? null
 
@@ -135,15 +191,18 @@ export function Verification() {
       <div className="grid items-start gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
         {/* Queue */}
         <Panel title="Report queue" subtitle={`${shown.length} of ${queue.length} reports`} bodyClass="p-3" className="min-w-0 xl:sticky xl:top-0 xl:max-h-[calc(100vh-140px)] xl:self-start">
-          <div className="p-1 pb-2">
-            <SearchField value={q} onChange={setQ} placeholder="Filter queue" />
+          <div className="space-y-2 px-1 pb-3">
+            <SearchField value={q} onChange={setQ} placeholder="Search title, reference, or address" />
+            <select aria-label="Filter queue by status" value={queueStatus} onChange={event => setQueueStatus(event.target.value as typeof queueStatus)} className="h-9 w-full rounded-lg border border-line-2 bg-surface px-2 text-sm focus-visible:outline-2 focus-visible:outline-accent">
+              <option value="all">All queue statuses</option><option value="pending">Pending</option><option value="review">Under review</option>
+            </select>
           </div>
           <div className="max-h-[300px] space-y-1 overflow-y-auto xl:max-h-[calc(100vh-220px)]">
-            {shown.length === 0 && <EmptyState icon={ClipboardCheck} title={queue.length ? "No matching reports" : "Queue is clear"} body={queue.length ? "Try a different search." : "New reports will appear here."} />}
+            {shown.length === 0 && <EmptyState icon={ClipboardCheck} title={queue.length ? "No matching reports" : "Queue is clear"} body={queue.length ? "Try a different search or status." : "New reports will appear here."} />}
             {shown.map((i) => (
-              <button key={i.id} aria-pressed={selId === i.id} onClick={() => select(i.id)} className={cx('flex w-full gap-3 rounded-[14px] p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', selId === i.id ? 'bg-accent-soft ring-1 ring-accent/30' : 'hover:bg-surface-2')}>
+              <button key={i.id} aria-pressed={selId === i.id} onClick={() => select(i.id)} className={cx('staff-tilt-card flex w-full gap-3 rounded-[14px] border border-l-[3px] p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', selId === i.id ? 'border-[#a7c5bc] border-l-[#438475] bg-[#e8f1ef] dark:border-[#405750] dark:border-l-[#83b7a8] dark:bg-[#273735]' : 'border-transparent hover:bg-surface-2')}>
                 <div className="relative shrink-0">
-                  {i.photos[0] ? <img src={i.photos[0]} alt="" className="h-12 w-12 rounded-[11px] object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-[11px] bg-surface-2"><Camera size={20} className="text-ink-3" /></div>}
+                  <EvidencePhoto src={i.photos[0]} thumbnail className="size-12" />
                   <span className="absolute -right-1 -bottom-1">
                     <CategoryIcon category={i.category} size={20} solid />
                   </span>
@@ -156,7 +215,7 @@ export function Verification() {
                   <div className="mt-1 flex flex-wrap items-center gap-1">
                     <StatusPill status={i.status} size="sm" />
                     {i.danger && <span className="rounded-full bg-danger-soft px-1.5 py-px text-[10px] font-bold text-danger">DANGER</span>}
-                    {i.duplicates?.length ? <span className="rounded-full bg-[#8b5cf6]/12 px-1.5 py-px text-[10px] font-bold text-[#8b5cf6]">DUP?</span> : null}
+                    {(i.id === inc?.id && mlResult?.matches ? dups.length > 0 : possibleDuplicates.has(i.id)) ? <span className="rounded-full bg-[#8b5cf6]/12 px-1.5 py-px text-[10px] font-bold text-[#8b5cf6]">Possible duplicate</span> : null}
                   </div>
                 </div>
               </button>
@@ -172,7 +231,7 @@ export function Verification() {
         ) : (
           <div key={inc.id} className="min-w-0 space-y-6">
             {/* Header */}
-            <div className="rounded-[22px] bg-surface p-5 shadow-card ring-1 ring-line">
+            <div className="staff-tilt-card rounded-[26px] border border-line bg-[#f0f6f4] p-5 dark:bg-[#222e2d]">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -196,7 +255,7 @@ export function Verification() {
                   </div>
                 </div>
                 <div className="flex w-full flex-wrap gap-3 border-t border-line pt-4 [&>button]:grow sm:[&>button]:grow-0">
-                  <Button variant="danger-tinted" icon={XCircle} onClick={() => setReject(true)}>
+                  <Button variant="danger-tinted" icon={XCircle} onClick={() => { setRejectNote(''); setReject(true) }}>
                     Reject
                   </Button>
                   <Button variant="secondary" icon={MessageSquareText} onClick={() => setAskInfo(true)}>
@@ -204,7 +263,7 @@ export function Verification() {
                   </Button>
                   <Button
                     icon={BadgeCheck}
-                    disabled={saving}
+                    disabled={saving || mlResult?.loading || duplicateReviewRequired}
                     onClick={async () => {
                       if (!await updateReport(inc.id, 'verify')) return
                       toast(`${inc.code} verified`, 'success')
@@ -217,10 +276,13 @@ export function Verification() {
                     Accept & verify
                   </Button>
                 </div>
+                {mlResult?.loading ? <p role="status" className="text-xs text-ink-2">Checking for duplicates before verification…</p> : duplicateReviewRequired && (
+                  <button type="button" onClick={() => document.getElementById('verification-duplicates')?.focus()} className="text-left text-xs font-medium text-accent underline underline-offset-2">Review possible duplicates and confirm the checklist before accepting.</button>
+                )}
               </div>
               {inc.status === 'pending' && (
-                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[14px] bg-[#8b5cf6]/8 px-4 py-3 ring-1 ring-[#8b5cf6]/20">
-                  <Info size={17} className="text-[#8b5cf6]" />
+                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface/80 px-4 py-3">
+                  <Info size={17} className="text-[#447d71] dark:text-[#9bc8bb]" />
                   <span className="flex-1 text-[13px]">This report is pending. Start a review to update its workspace status.</span>
                   <Button size="sm" variant="secondary" disabled={saving} onClick={async () => {
                     if (await updateReport(inc.id, 'start_review')) toast('Review started', 'success')
@@ -234,21 +296,20 @@ export function Verification() {
             <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_340px]">
               <div className="min-w-0 space-y-4">
                 {/* Photos */}
-                <Panel title="Photographs" subtitle={`${inc.photos.length} submitted`} icon={Camera} bodyClass="px-5 pb-5">
+                <Panel title="Photographs" subtitle={`${inc.photos.length} submitted`} icon={Camera} bodyClass="px-4 pb-4">
+                  {inc.photoLoadError && <p role="status" className="mb-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{inc.photoLoadError}</p>}
                   <div className="group relative overflow-hidden rounded-[16px] bg-surface-2">
-                    {inc.photos.length ? <img src={inc.photos[photo]} alt={`${inc.title} photo ${photo + 1}`} className="aspect-[16/9] w-full object-contain" /> : <div className="flex min-h-44 items-center justify-center gap-2 text-sm text-ink-2"><Camera size={20} />No photographs submitted</div>}
+                    <EvidencePhoto src={inc.photos[photo]} alt={`${inc.title} photo ${photo + 1}`} fit="cover" className={cx('w-full', inc.photos.length ? 'h-36 sm:h-44' : 'h-20')} />
                     <button disabled={!inc.photos.length} onClick={() => setLightbox(true)} aria-label="Expand photo" className="absolute top-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink shadow-float transition hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:hidden">
                       <Maximize2 size={16} />
                     </button>
-                    <div className="glass-strong absolute bottom-3 left-3 rounded-full px-3 py-1 text-[11px] font-medium">
-                      Captured {fmtTime(inc.createdAt)} · {inc.lat.toFixed(4)}, {inc.lng.toFixed(4)}
-                    </div>
+                    {inc.photos.length > 0 && <span className="glass-strong absolute bottom-3 left-3 rounded-lg px-2 py-1 text-xs">Photo {Math.min(photo + 1, inc.photos.length)} of {inc.photos.length}</span>}
                   </div>
                   {inc.photos.length > 1 && (
-                    <div className="mt-3 flex gap-3 overflow-x-auto p-1">
+                    <div className="mt-2 flex gap-2 overflow-x-auto p-1">
                       {inc.photos.map((p, i) => (
-                        <button key={i} aria-label={`View photo ${i + 1}`} aria-pressed={i === photo} onClick={() => setPhoto(i)} className={cx('h-16 w-24 shrink-0 overflow-hidden rounded-[11px] ring-2 transition', i === photo ? 'ring-accent' : 'ring-transparent opacity-70 hover:opacity-100')}>
-                          <img src={p} alt="" className="h-full w-full object-cover" />
+                        <button key={i} aria-label={`View photo ${i + 1}`} aria-pressed={i === photo} onClick={() => setPhoto(i)} className={cx('h-10 w-16 shrink-0 overflow-hidden rounded-lg ring-2 transition', i === photo ? 'ring-accent' : 'ring-transparent opacity-70 hover:opacity-100')}>
+                          <EvidencePhoto src={p} thumbnail className="h-full w-full" />
                         </button>
                       ))}
                     </div>
@@ -262,7 +323,7 @@ export function Verification() {
                       <Avatar name={inc.reporter.name} size={38} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1 text-[13px] font-semibold">
-                          {inc.reporter.name} <BadgeCheck size={14} className="text-[#22a06b]" />
+                          {inc.reporter.name} {inc.reporter.verified && <BadgeCheck size={14} className="text-success" aria-hidden="true" />}
                         </div>
                         <div className="text-[12px] text-ink-3">{inc.reporter.verified ? 'Verified resident' : 'Unverified reporter'}</div>
                       </div>
@@ -281,8 +342,8 @@ export function Verification() {
                       {inc.landmark && ` · near ${inc.landmark}`}
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
-                      <span className="rounded-full bg-[#22a06b]/12 px-2 py-0.5 text-[#1d8a5c] dark:text-[#4ad396]">Boundary not verified</span>
-                      <span className="rounded-full bg-[#22a06b]/12 px-2 py-0.5 text-[#1d8a5c] dark:text-[#4ad396]">Location selected by reporter</span>
+                      <span className="rounded-md bg-surface-2 px-2 py-0.5 text-ink-2">Boundary not verified</span>
+                      <span className="rounded-md bg-surface-2 px-2 py-0.5 text-ink-2">Location selected by reporter</span>
                       <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-ink-2">
                         {inc.lat}, {inc.lng}
                       </span>
@@ -294,7 +355,7 @@ export function Verification() {
               {/* Right rail */}
               <div className="space-y-4">
                 {ctx.settings.aiEnabled && inc.ai ? (
-                  <section className="rounded-[22px] bg-surface p-5 shadow-card ring-1 ring-[#7c5cff]/25">
+                  <section className="staff-tilt-card rounded-[22px] bg-surface p-5 shadow-card ring-1 ring-[#7c5cff]/25">
                     <div className="flex items-center justify-between">
                       <h3 className="flex items-center gap-2 text-[16px] font-semibold">
                         <Sparkles size={17} className="text-[#7c5cff]" /> AI classification
@@ -355,62 +416,49 @@ export function Verification() {
                     )}
                     <div className="mt-3 border-t border-line pt-3 text-[11px] leading-snug text-ink-3">Classification from the connected AI service; requires human confirmation.</div>
                   </section>
-                ) : (
-                  <Panel title="AI classification">
-                    <p className="text-[13px] text-ink-3">No AI assessment is available for this report.</p>
-                  </Panel>
-                )}
+                ) : null}
 
-                <Panel title="Duplicate detection" subtitle={`Within ${ctx.settings.dupRadius} m · last 24 h`} icon={GitMerge} bodyClass="px-3 pb-3">
+                <div id="verification-duplicates" tabIndex={-1} className="scroll-mt-4 rounded-[26px] focus-visible:outline-2 focus-visible:outline-accent">
+                <Panel title="Possible duplicates" subtitle={`Within ${ctx.settings.dupRadius} m · reports within 24 h of each other`} icon={GitMerge} bodyClass="px-3 pb-3" className={dups.length ? 'border-[#c9c1db] dark:border-[#524763]' : undefined}>
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <Button size="sm" variant="secondary" icon={Sparkles} disabled={mlResult?.loading} onClick={() => setMlRetry(value => value + 1)}>
+                      {mlResult?.loading ? 'Checking…' : 'Check with ML'}
+                    </Button>
+                    <span role="status" className="text-[11px] text-ink-3">{mlResult?.error ?? (mlResult?.matches ? 'ML suggestions · staff review required' : 'Nearby suggestions')}</span>
+                  </div>
+                  {dups.length > 0 && <p className="mb-2 text-[12px] text-ink-2">Compare before accepting. A match score suggests similarity; it does not confirm a duplicate.</p>}
                   {dups.length === 0 ? (
                     <div className="flex items-center gap-2 px-2 py-2 text-[13px] text-ink-2">
-                      <CircleCheck size={16} className="text-[#22a06b]" /> No likely duplicates
+                      <CircleCheck size={16} className="text-[#22a06b]" /> {mlResult?.loading ? 'Checking for possible duplicates…' : 'No likely duplicates'}
                     </div>
                   ) : (
                     <div className="space-y-1.5">
                       {dups.map(({ o, d, score }) => (
-                        <div key={o.id} className="rounded-[14px] bg-surface-2 p-2.5">
+                        <div key={o.id} className="staff-tilt-card rounded-[14px] border border-[#dcd4e8] bg-[#f1edf7] p-2.5 dark:border-[#4c4358] dark:bg-[#302a39]">
                           <div className="flex gap-2.5">
-                            <img src={o.photos[0]} alt="" className="h-11 w-11 rounded-[10px] object-cover" />
+                            <EvidencePhoto src={o.photos[0]} thumbnail className="size-11" />
                             <div className="min-w-0 flex-1">
                               <div className="truncate text-[13px] font-semibold">{o.title}</div>
                               <div className="text-[11px] text-ink-3">
                                 {o.code} · {d} m · {timeAgo(o.createdAt)}
                               </div>
                             </div>
-                            <span className={cx('h-fit rounded-full px-2 py-0.5 text-[11px] font-bold tabular', score >= 80 ? 'bg-danger-soft text-danger' : 'bg-[#8b5cf6]/12 text-[#8b5cf6]')}>{score}%</span>
+                            <span className="shrink-0 text-xs font-medium text-[#665382] tabular-nums dark:text-[#cdbde4]">{score}% match</span>
                           </div>
-                          <div className="mt-2 flex gap-1.5">
-                            <Button size="sm" variant="secondary" className="flex-1" onClick={() => setCompare(o)}>
-                              Compare
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="tinted"
-                              className="flex-1"
-                              icon={GitMerge}
-                              disabled={saving}
-                              onClick={async () => {
-                                const reason = `Duplicate of ${inc.code}.`
-                                if (await updateReport(o.id, 'reject', reason)) toast(`${o.code} marked as a duplicate of ${inc.code}`, 'success')
-                              }}
-                            >
-                              Mark duplicate
-                            </Button>
-                          </div>
+                          <Button size="sm" variant="secondary" className="mt-2 w-full" onClick={() => setCompare(o)}>Compare reports</Button>
                         </div>
                       ))}
                     </div>
                   )}
                 </Panel>
+                </div>
 
                 <Panel title="Verification checklist" subtitle={`${doneChecks} of ${CHECKS.length} complete`} icon={ShieldCheck}>
+                  <progress aria-label="Verification checklist progress" value={doneChecks} max={CHECKS.length} className="mb-3 block h-1.5 w-full overflow-hidden rounded-full border-0 bg-surface-3 appearance-none [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-[#438475] [&::-webkit-progress-bar]:bg-surface-3 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-[#438475] dark:[&::-moz-progress-bar]:bg-[#83b7a8] dark:[&::-webkit-progress-value]:bg-[#83b7a8]" />
                   <div className="space-y-2.5">
                     {CHECKS.map((c) => (
                       <label key={c.k} className="flex cursor-pointer items-start gap-2.5 text-[13px]">
-                        <span className="mt-px">
-                          <Checkbox checked={!!checks[c.k]} onChange={(v) => setChecks({ ...checks, [c.k]: v })} label={c.l} />
-                        </span>
+                        <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-accent" checked={!!checks[c.k]} onChange={event => setChecks({ ...checks, [c.k]: event.target.checked })} />
                         <span className={cx(checks[c.k] && 'text-ink-3 line-through')}>{c.l}</span>
                       </label>
                     ))}
@@ -426,7 +474,7 @@ export function Verification() {
       {inc && inc.photos.length > 0 && (
         <Modal open={lightbox} onClose={() => setLightbox(false)} width={1100} title={`${inc.code} · Photo ${photo + 1} of ${inc.photos.length}`}>
           <div className="relative">
-            <img src={inc.photos[photo]?.replace('w=900', 'w=1600')} alt="" className="max-h-[70vh] w-full rounded-[16px] object-contain" />
+            <EvidencePhoto src={inc.photos[photo]} alt={`${inc.title} photo ${photo + 1}`} className="h-[65dvh] w-full" />
             {inc.photos.length > 1 && (
               <>
                 <button onClick={() => setPhoto((photo - 1 + inc.photos.length) % inc.photos.length)} aria-label="Previous" className="glass-strong absolute top-1/2 left-3 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full shadow-float">
@@ -550,18 +598,26 @@ export function Verification() {
       </Modal>
 
       {/* Compare */}
-      <Modal open={!!compare} onClose={() => setCompare(null)} width={860} title="Compare reports" subtitle={compare && inc ? `${distM(compare, inc)} m apart · ${Math.round(Math.abs(compare.createdAt.getTime() - inc.createdAt.getTime()) / 60000)} min apart` : ''}>
+      <Modal open={!!compare} onClose={() => setCompare(null)} width={860} title="Compare reports" subtitle={compare && inc ? `${dups.find(item => item.o.id === compare.id)?.d ?? distM(compare, inc)} m apart · ${Math.round(Math.abs(compare.createdAt.getTime() - inc.createdAt.getTime()) / 60000)} min apart` : ''}
+              footer={<><Button variant="ghost" onClick={() => setCompare(null)}>Close comparison</Button><Button variant="secondary" icon={GitMerge} disabled={saving} onClick={() => {
+                if (!compare) return
+                setReason(REJECT_REASONS[0])
+                setRejectNote(`Keep ${compare.code} as the primary report.`)
+                setCompare(null)
+                setReject(true)
+              }}>Keep matched report</Button></>}>
         {compare && inc && (
           <div className="grid gap-4 md:grid-cols-2">
             {[inc, compare].map((x, i) => (
               <div key={x.id} className="rounded-[18px] bg-surface-2 p-3">
                 <div className="mb-2 text-[11px] font-bold tracking-wide text-ink-3 uppercase">{i === 0 ? 'Current report' : 'Possible duplicate'}</div>
-                <img src={x.photos[0]} alt="" className="aspect-video w-full rounded-[12px] object-cover" />
+                <EvidencePhoto src={x.photos[0]} alt={`${x.title} evidence photo`} className="aspect-video w-full" />
                 <div className="mt-3 text-[15px] font-semibold">{x.title}</div>
                 <div className="text-[12px] text-ink-3">
-                  {x.code} · {x.reporter.name} · {fmtDateTime(x.createdAt)}
+                  <span className="block break-all">{x.code}</span>{x.reporter.name} · {fmtDateTime(x.createdAt)}
                 </div>
-                <p className="mt-2 text-[13px] text-ink-2">{x.description}</p>
+                <p className="mt-2 flex items-start gap-1.5 text-xs text-ink-2"><MapPin size={14} className="mt-px shrink-0" />{x.address || 'Address not provided'}</p>
+                <p className="mt-2 text-[13px] text-ink-2">{x.description || 'No description provided.'}</p>
               </div>
             ))}
           </div>

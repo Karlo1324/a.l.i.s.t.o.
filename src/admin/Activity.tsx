@@ -62,7 +62,7 @@ export function ActivityPage() {
       />
       <div className="mt-5">
         {tab === 'notifications' && (
-          <div className="rounded-[22px] bg-surface shadow-card ring-1 ring-line">
+          <div className="staff-tilt-card rounded-[26px] border border-line bg-surface">
             <div className="flex items-center gap-2 border-b border-line p-3">
               <Chip active={!unreadOnly} onClick={() => setUnreadOnly(false)}>
                 All
@@ -126,7 +126,7 @@ export function ActivityPage() {
             {Object.entries(groupedHistory).map(([day, items]) => (
               <div key={day}>
                 <div className="mb-2 text-[13px] font-semibold text-ink-3">{day}</div>
-                <div className="rounded-[22px] bg-surface p-2 shadow-card ring-1 ring-line">
+                <div className="staff-tilt-card rounded-[26px] border border-line bg-surface p-2">
                   {items.map((h, i) => (
                     <div key={i} className="flex items-center gap-4 rounded-[14px] px-3 py-2.5 hover:bg-surface-2">
                       <span className="w-16 shrink-0 text-[12px] text-ink-3 tabular">{fmtTime(h.at)}</span>
@@ -146,7 +146,7 @@ export function ActivityPage() {
         )}
 
         {tab === 'audit' && canAudit && (
-          <div className="rounded-[22px] bg-surface shadow-card ring-1 ring-line">
+          <div className="rounded-[26px] border border-line bg-surface">
             <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
               <SearchField value={q} onChange={setQ} placeholder="Search actor, action, target" className="w-full sm:w-[280px]" />
               <div className="no-scrollbar flex gap-1.5 overflow-x-auto">

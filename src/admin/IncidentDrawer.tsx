@@ -7,6 +7,7 @@ import type { Incident } from '../data/records'
 import { fmtDateTime, timeAgo } from '../lib/format'
 import { useStore } from '../store'
 import { Drawer, useAdmin } from './common'
+import { EvidencePhoto } from './EvidencePhoto'
 
 export function IncidentDrawer({ incident, onClose }: { incident: Incident | null | undefined; onClose: () => void }) {
   const ctx = useAdmin()
@@ -28,14 +29,11 @@ export function IncidentDrawer({ incident, onClose }: { incident: Incident | nul
         <div className="min-w-0 pb-6">
 
           {/* Incident photos */}
+          {inc.photoLoadError && <p role="status" className="mx-5 mt-4 rounded-[14px] bg-danger-soft p-3 text-[13px] text-danger">{inc.photoLoadError}</p>}
           <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 pt-4">
             {inc.photos.map((p, i) => (
-              <img
-                key={i}
-                src={p}
-                alt=""
-                className="h-40 w-[75%] shrink-0 rounded-[16px] object-cover sm:h-44 sm:w-[70%] first:w-[80%] sm:first:w-[78%]"
-              />
+              <EvidencePhoto key={i} src={p} alt={`${inc.title} photo ${i + 1}`}
+                className="h-44 w-[80%] sm:h-52 sm:w-[74%]" />
             ))}
           </div>
 
