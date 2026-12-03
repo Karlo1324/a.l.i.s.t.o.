@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "lib": ["deno.window"]
+  },
+  "tasks": {
+    "check": "deno check --config admin-invite-responder/deno.json admin-invite-responder/index.ts"
+  }
+}

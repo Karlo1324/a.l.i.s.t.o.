@@ -47,7 +47,7 @@ export function Assignment() {
 
   useEffect(() => {
     if (!selId && queue.length) setSelId(queue[0].id)
-  }, [selId, queue])
+  }, [selId, queue] )
 
   useEffect(() => {
     let active = true

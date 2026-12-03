@@ -11,7 +11,7 @@ logs/
 *.log
 .claude-replay.*
 .tmp-*
-/.figma/design-context/
+
 
 
 # Node.js
@@ -41,3 +41,5 @@ __pycache__/
 # beside it.
 /.plugins/
 /.opencode-skills/
+
+/.figma/
