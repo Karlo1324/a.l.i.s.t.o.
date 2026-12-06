@@ -13,36 +13,34 @@ export function Landing({ onResident, onAdmin, themeToggle }: { onResident: () =
       <a className="landing-brand" href="#" aria-label="ALISTO home"><LogoMark size={42}/><span>A.L.I.S.T.O.<small>COMMUNITY SAFETY</small></span></a>
       <nav aria-label="Main navigation">
         <a className="landing-nav-link" href="#how-it-works">How it works</a>
-        <button className="landing-nav-link" onClick={onAdmin}>Official dashboard <ArrowUpRight size={15}/></button>
+        <button type="button" className="landing-nav-link landing-staff-link" onClick={onAdmin}>Staff sign in <ArrowUpRight size={15} aria-hidden="true" /></button>
         {themeToggle}
       </nav>
     </header>
     <main id="landing-main">
       <section className="landing-hero landing-width">
         <div className="landing-intro">
-          <p className="landing-eyebrow"><span/> LOCAL REPORTS. CONNECTED RESPONSE.</p>
-          <h1>A safer community<br/>starts with<br/><em>being heard.</em></h1>
-          <p className="landing-lead">Report what’s happening. Pin the location. Follow the response. ALISTO brings residents and local response teams together, from the first report to resolution.</p>
+          <p className="landing-hero-label">Community incident reporting</p>
+          <h1>Report what’s happening. <em>Follow the response.</em></h1>
+          <p className="landing-lead">Send your barangay a report with its location and photos, then check its progress as officials review it and coordinate a response.</p>
           <div className="landing-actions">
-            <a className="landing-button landing-primary" href={apkUrl} download="ALISTO-v17.apk"><ArrowDownToLine size={19}/> Download for Android</a>
-            <button className="landing-text-button" onClick={onResident}>Open web app <ArrowUpRight size={18}/></button>
+            <button type="button" className="landing-button landing-primary" onClick={onResident}>Open web app <ArrowUpRight size={17} aria-hidden="true" /></button>
+            <a className="landing-button landing-secondary" href={apkUrl} download="ALISTO-v17.apk"><ArrowDownToLine size={17} aria-hidden="true" /> Download for Android</a>
           </div>
           <p className="landing-download-note">APK, 41 MB <span>·</span> Android 7.0+ · ARM64</p>
-          <a className="landing-discover" href="#how-it-works"><ArrowDown size={16}/> From your street to the right team</a>
+          <a className="landing-discover" href="#how-it-works"><ArrowDown size={16} aria-hidden="true" /> See how reporting works</a>
         </div>
         <div className="landing-visual" aria-label="Illustration of the ALISTO report tracking experience">
-          <div className="landing-orbit landing-orbit-one"/><div className="landing-orbit landing-orbit-two"/>
-          <div className="landing-coordinate">LOCAL KNOWLEDGE.<br/>COORDINATED ACTION.</div>
+          <p className="landing-coordinate">RESIDENT WORKSPACE</p>
           <div className="landing-phone">
-            <div className="landing-phone-top"><span>ALISTO</span><span className="landing-example">PREVIEW</span></div>
-            <div className="landing-phone-heading"><LogoMark size={36}/><span>Your community.<br/><strong>Within reach.</strong></span></div>
+            <div className="landing-phone-heading"><LogoMark size={36}/><span><strong>Report tracker</strong><br/>Resident workspace</span><span className="landing-example">EXAMPLE</span></div>
             <div className="landing-map-preview" aria-hidden="true">
               <svg viewBox="0 0 320 190" fill="none">
                 <rect width="320" height="190" fill="var(--map-land)"/>
                 <path d="M-20 130Q80 60 130 110T340 55" stroke="var(--map-water)" strokeWidth="32"/>
                 <path d="M-20 50L330 120M70-20L120 210M240-20L190 210M-20 165L340 15" stroke="var(--map-road-edge)" strokeWidth="13"/>
                 <path d="M-20 50L330 120M70-20L120 210M240-20L190 210M-20 165L340 15" stroke="var(--map-road)" strokeWidth="9"/>
-                <circle cx="170" cy="85" r="30" fill="#1f4fd1" opacity=".1"/><circle cx="170" cy="85" r="15" fill="#e5372a" stroke="white" strokeWidth="4"/><circle cx="170" cy="85" r="4" fill="white"/>
+                <circle cx="170" cy="85" r="30" fill="var(--danger)" opacity=".16"/><circle cx="170" cy="85" r="15" fill="var(--danger)" stroke="var(--surface)" strokeWidth="4"/><circle cx="170" cy="85" r="4" fill="var(--surface)"/>
               </svg>
               <span><MapPin size={12}/> Every report has a place.</span>
             </div>
@@ -56,10 +54,10 @@ export function Landing({ onResident, onAdmin, themeToggle }: { onResident: () =
             </div>
             <button className="landing-phone-action" onClick={onResident}><span>Report an incident</span><ArrowRight size={17}/></button>
           </div>
-          <div className="landing-visual-caption"><span>01 — REPORT & TRACK</span><span>One shared picture.</span></div>
+          <div className="landing-visual-caption"><span>REPORT & TRACK</span><span>Sample incident</span></div>
         </div>
       </section>
-      <Suspense fallback={<div className="community-network-placeholder landing-width" aria-hidden="true"/>}><CommunityNetwork/></Suspense>
+      <Suspense fallback={<div className="community-network-placeholder landing-width" role="status"><span className="sr-only">Loading community network…</span><div className="landing-network-skeleton" aria-hidden="true"><span/><span/><span/></div></div>}><CommunityNetwork/></Suspense>
       <section className="landing-process landing-width" id="how-it-works" aria-labelledby="process-heading">
         <div className="landing-section-heading"><p className="landing-eyebrow">A CLEAR PATH FOR EVERY REPORT</p><h2 id="process-heading">See it. Share it.<br/>Stay informed.</h2><p>Useful details help local teams understand what’s happening and where help is needed.</p></div>
         <div className="landing-steps">

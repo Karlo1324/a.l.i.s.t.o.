@@ -1,8 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { withApiMiddleware } from '../server/middleware.ts'
 
-export default async function duplicates(req: IncomingMessage & { body?: unknown }, res: ServerResponse) {
+const unavailable = { message: 'ML duplicate detection is unavailable. Nearby suggestions are still shown.' }
+
+async function duplicates(req: IncomingMessage & { body?: unknown }, res: ServerResponse) {
   const send = (status: number, body: unknown) => {
-    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' })
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify(body))
   }
   if (req.method !== 'POST') {
@@ -15,7 +18,7 @@ export default async function duplicates(req: IncomingMessage & { body?: unknown
   const { ALISTO_ML_URL, ALISTO_ML_SECRET } = process.env
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  const unavailable = { message: 'ML duplicate detection is unavailable. Nearby suggestions are still shown.' }
+
   if (!url || !key || !ALISTO_ML_URL || !ALISTO_ML_SECRET) return send(503, unavailable)
 
   try {
@@ -71,3 +74,5 @@ export default async function duplicates(req: IncomingMessage & { body?: unknown
     return send(503, unavailable)
   }
 }
+
+export default withApiMiddleware(duplicates, unavailable.message)

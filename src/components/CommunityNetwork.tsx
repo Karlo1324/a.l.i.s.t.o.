@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Pause, Play } from 'lucide-react'
+import { useStore } from '../store'
 
 export default function CommunityNetwork() {
+  const { dark } = useStore()
   const host = useRef<HTMLDivElement>(null)
   const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const pausedRef = useRef(paused)
@@ -21,10 +23,14 @@ export default function CommunityNetwork() {
     camera.lookAt(0, 0, 0)
     const district = new THREE.Group()
     scene.add(district)
-    const blue = new THREE.MeshBasicMaterial({ color: '#6f9bff' })
-    const red = new THREE.MeshBasicMaterial({ color: '#e5372a' })
-    const building = new THREE.MeshBasicMaterial({ color: '#7fa7ee', transparent: true, opacity: .12 })
-    const grid = new THREE.GridHelper(24, 36, '#7fa7ee', '#7fa7ee')
+    const palette = getComputedStyle(element)
+    const routeColor = palette.getPropertyValue('--accent').trim()
+    const incidentColor = palette.getPropertyValue('--danger').trim()
+    const districtColor = palette.getPropertyValue('--ink-2').trim()
+    const routeMaterial = new THREE.MeshBasicMaterial({ color: routeColor })
+    const incidentMaterial = new THREE.MeshBasicMaterial({ color: incidentColor })
+    const building = new THREE.MeshBasicMaterial({ color: districtColor, transparent: true, opacity: .12 })
+    const grid = new THREE.GridHelper(24, 36, districtColor, districtColor)
     const gridMaterial = grid.material as THREE.Material
     gridMaterial.transparent = true
     gridMaterial.opacity = .12
@@ -45,10 +51,10 @@ export default function CommunityNetwork() {
     const ringGeometry = new THREE.RingGeometry(.27, .3, 48)
     const rings: THREE.Mesh[] = []
     points.forEach((position, i) => {
-      const dot = new THREE.Mesh(dotGeometry, i === 0 ? red : blue)
+      const dot = new THREE.Mesh(dotGeometry, i === 0 ? incidentMaterial : routeMaterial)
       dot.position.copy(position)
       district.add(dot)
-      const ring = new THREE.Mesh(ringGeometry, new THREE.MeshBasicMaterial({ color: i === 0 ? '#e5372a' : '#6f9bff', transparent: true, opacity: .6, side: THREE.DoubleSide }))
+      const ring = new THREE.Mesh(ringGeometry, new THREE.MeshBasicMaterial({ color: i === 0 ? incidentColor : routeColor, transparent: true, opacity: .6, side: THREE.DoubleSide }))
       ring.rotation.x = -Math.PI / 2
       ring.position.copy(position)
       district.add(ring)
@@ -59,8 +65,8 @@ export default function CommunityNetwork() {
       const middle = start.clone().lerp(end, .5)
       middle.y = 1.8
       const curve = new THREE.QuadraticBezierCurve3(start, middle, end)
-      district.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(64)), new THREE.LineBasicMaterial({ color: '#6f9bff', transparent: true, opacity: .6 })))
-      const signal = new THREE.Mesh(new THREE.SphereGeometry(.065, 12, 8), blue)
+      district.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(64)), new THREE.LineBasicMaterial({ color: routeColor, transparent: true, opacity: .6 })))
+      const signal = new THREE.Mesh(new THREE.SphereGeometry(.065, 12, 8), routeMaterial)
       district.add(signal)
       return { curve, signal }
     })
@@ -115,7 +121,7 @@ export default function CommunityNetwork() {
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [])
+  }, [dark])
   return <section className="community-network landing-width" aria-label="Illustration of reports connecting residents, officials, and responders">
     <div className="community-network-heading"><div><p className="landing-eyebrow">CONNECTED BY COMMUNITY</p><h2>One report. A coordinated response.</h2></div><button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Play network animation' : 'Pause network animation'}>{paused ? <Play size={15}/> : <Pause size={15}/>}</button></div>
     <div className="community-network-canvas" ref={host} aria-hidden="true"/>

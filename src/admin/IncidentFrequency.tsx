@@ -67,7 +67,7 @@ export function IncidentFrequency({ reports }: { reports: readonly Incident[] })
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h2 className="text-lg font-medium">Incident frequency</h2><p className="mt-1 text-xs text-ink-2"><strong className="text-ink tabular-nums">{formatCount.format(total)}</strong> reports in the last {period} days</p></div>
       <div className="flex flex-wrap gap-2">
-        <Controls label="Chart type" value={view} options={[['line', 'Line'], ['bars', 'Stacked bars']]} onChange={setView} />
+        <Controls label="Chart view" value={view} options={[['line', 'Trend'], ['bars', 'By status']]} onChange={setView} />
         <Controls label="Group reports" value={group} options={[[1, 'Day'], [7, 'Week']]} onChange={value => { setGroup(value); clearInspection() }} />
       </div>
     </div>
@@ -118,7 +118,7 @@ function Dot({ color }: { color: string }) {
 }
 
 function Controls<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: ReadonlyArray<readonly [T, string]>; onChange: (value: T) => void }) {
-  return <div role="group" aria-label={label} className="inline-flex rounded-full border border-line bg-surface-2 p-0.5">
-    {options.map(([option, text]) => <button key={option} type="button" aria-pressed={option === value} onClick={() => onChange(option)} className={cx('rounded-full px-2.5 py-1.5 text-xs whitespace-nowrap', option === value ? 'bg-surface-3 font-semibold text-ink' : 'text-ink-2 hover:text-ink')}>{text}</button>)}
+  return <div role="group" aria-label={label} className="inline-flex gap-0.5 rounded-lg border border-line bg-surface-2 p-0.5">
+    {options.map(([option, text]) => <button key={option} type="button" aria-pressed={option === value} onClick={() => onChange(option)} className={cx('rounded-md border px-2.5 py-1 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent', option === value ? 'border-line-2 bg-surface text-ink shadow-sm' : 'border-transparent text-ink-2 hover:bg-surface/50 hover:text-ink')}>{text}</button>)}
   </div>
 }

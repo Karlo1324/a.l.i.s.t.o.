@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, TextInput } from './ui'
 import { PsgcLocationPicker, type PsgcSelection } from './PsgcLocationPicker'
+import { ProfilePhotoEditor } from './ProfilePhotoEditor'
 import type { MyProfileArea, OfficialProfile } from '../lib/staffAuth'
 
-export function ProfileBarangaySettings({ token }: { token: string }) {
+export function ProfileBarangaySettings({ token, role = 'Responder / Official' }: { token: string; role?: string }) {
   const [profile, setProfile] = useState<OfficialProfile>({ full_name: '', nickname: '' })
   const [profileBusy, setProfileBusy] = useState(false)
   const [profileMessage, setProfileMessage] = useState('')
@@ -87,17 +88,42 @@ export function ProfileBarangaySettings({ token }: { token: string }) {
 
   return (
     <section className="rounded-2xl bg-surface p-4 ring-1 ring-line">
+      <div className="mb-6 overflow-hidden rounded-[22px] bg-[#0b1530] text-white shadow-card">
+        <div className="relative p-5 sm:p-6">
+          <div className="absolute -right-10 -top-12 size-44 rounded-full border border-white/10" />
+          <div className="absolute -right-2 -top-4 size-28 rounded-full border border-white/10" />
+          <div className="relative flex items-center gap-4">
+            <ProfilePhotoEditor token={token} name={profile.full_name || profile.nickname || 'Official'} size={72} compact inverse />
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold tracking-[0.18em] text-blue-200">A.L.I.S.T.O. · OFFICIAL ID</div>
+              <div className="mt-1 truncate text-xl font-semibold">{profile.full_name || profile.nickname || 'Official'}</div>
+              <div className="mt-1 text-sm text-white/70">{role}</div>
+            </div>
+          </div>
+          <div className="relative mt-5 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-wide text-white/55">Stationed at</div>
+              <div className="mt-1 text-sm font-medium">{profileArea?.barangay_name ?? (loading ? 'Loading station…' : 'Not assigned')}</div>
+            </div>
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-wide text-white/55">Status</div>
+              <div className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium"><span className="size-1.5 rounded-full bg-emerald-400" /> Official account</div>
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-white/10 bg-white/[0.04] px-5 py-2.5 text-[11px] text-white/55 sm:px-6">Tap the photo to upload or change your private profile picture.</div>
+      </div>
       <div className="mb-6 border-b border-line pb-6">
         <h3 className="font-semibold">Your profile</h3>
         <p className="mt-1 text-sm text-ink-2">Choose the name officials and residents should see.</p>
-        <form onSubmit={saveProfile} className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1.5 text-sm font-semibold text-ink-2">Full name
-            <TextInput required minLength={2} maxLength={80} value={profile.full_name} onChange={event => setProfile(value => ({ ...value, full_name: event.target.value }))} placeholder="Your full name" disabled={profileBusy} />
+        <form onSubmit={saveProfile} className="mt-4 grid w-full min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-ink-2">Full name
+            <TextInput className="w-full min-w-0" required minLength={2} maxLength={80} value={profile.full_name} onChange={event => setProfile(value => ({ ...value, full_name: event.target.value }))} placeholder="Your full name" disabled={profileBusy} />
           </label>
-          <label className="grid gap-1.5 text-sm font-semibold text-ink-2"><span>Nickname <span className="font-normal text-ink-3">(optional)</span></span>
-            <TextInput maxLength={40} value={profile.nickname} onChange={event => setProfile(value => ({ ...value, nickname: event.target.value }))} placeholder="How colleagues can call you" disabled={profileBusy} />
+          <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-ink-2"><span>Nickname <span className="font-normal text-ink-3">(optional)</span></span>
+            <TextInput className="w-full min-w-0" maxLength={40} value={profile.nickname} onChange={event => setProfile(value => ({ ...value, nickname: event.target.value }))} placeholder="How colleagues can call you" disabled={profileBusy} />
           </label>
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><Button type="submit" loading={profileBusy} disabled={profile.full_name.trim().length < 2 || profileBusy}>Save profile</Button>{profileMessage && <span className="text-sm text-ink-2" role="status">{profileMessage}</span>}</div>
+          <div className="flex min-w-0 flex-wrap items-center gap-3 lg:col-span-2"><Button type="submit" loading={profileBusy} disabled={profile.full_name.trim().length < 2 || profileBusy}>Save profile</Button>{profileMessage && <span className="text-sm text-ink-2" role="status">{profileMessage}</span>}</div>
         </form>
       </div>
       <div className="flex items-start justify-between gap-3">

@@ -33,7 +33,10 @@ export function createServices(env: NodeJS.ProcessEnv = process.env): { services
       const { data, error } = await identity.auth.getUser(token)
       if (error || !data.user) throw new HttpError(401, 'Your session has expired. Sign in again.')
       const { data: profile, error: profileError } = await admin.from('profiles').select('account_status').eq('id', data.user.id).maybeSingle()
-      if (profileError) throw new HttpError(503, 'Account verification is temporarily unavailable.')
+      if (profileError) {
+        console.error('[evidence] account profile lookup failed', { code: profileError.code, message: profileError.message })
+        throw new HttpError(503, 'Account verification is temporarily unavailable.')
+      }
       if (profile?.account_status !== 'ACTIVE') throw new HttpError(403, 'An active account is required.')
       return data.user.id
     },
@@ -58,8 +61,13 @@ export function createServices(env: NodeJS.ProcessEnv = process.env): { services
             public_id: publicId, resource_type: 'image', type: 'authenticated',
             overwrite: false, allowed_formats: ['jpg', 'jpeg', 'png', 'webp'], timeout: 30_000,
           }, (error, result) => {
-            if (error || !result) reject(new HttpError(502, 'Photo storage could not accept the image. Please retry.'))
-            else resolve(result)
+            if (error || !result) {
+              console.error('[evidence] Cloudinary upload failed', {
+                code: error?.http_code,
+                message: error?.message,
+              })
+              reject(new HttpError(502, 'Photo storage could not accept the image. Please retry.'))
+            } else resolve(result)
           })
           stream.on('error', reject)
           stream.end(bytes)

@@ -43,8 +43,9 @@ export function LoginPage({ children, onBack, backLabel = 'Back', actions }: {
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-700 dark:text-slate-300">Pinpoint local incidents and give residents, officials, and responders a shared view of what’s happening.</p>
           </div>
         </aside>
-        <div className="flex flex-1 items-center justify-center px-4 pb-8 pt-4 sm:px-8 @4xl/sign-in:py-20">
-          <div className="w-full max-w-md"
+        <div className="grid flex-1 grid-rows-[minmax(1rem,1fr)_auto_minmax(2rem,1fr)] justify-items-center overflow-clip px-4 sm:px-8 @4xl/sign-in:grid-rows-[minmax(5rem,1fr)_auto_minmax(5rem,1fr)]">
+
+          <div className="sign-in-card-rise relative row-start-2 w-full max-w-md"
             onPointerMove={event => {
               if (event.pointerType !== 'mouse') return
               const card = event.currentTarget
@@ -58,7 +59,8 @@ export function LoginPage({ children, onBack, backLabel = 'Back', actions }: {
               event.currentTarget.style.removeProperty('--tilt-x')
               event.currentTarget.style.removeProperty('--tilt-y')
             }}>
-            <div className="rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-7 motion-safe:transition-transform motion-safe:duration-200 motion-safe:[transform:perspective(1000px)_rotateX(var(--tilt-x,0deg))_rotateY(var(--tilt-y,0deg))] focus-within:[--tilt-x:0deg] focus-within:[--tilt-y:0deg]">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[calc(100%-1rem)] h-screen border-x border-line bg-surface" />
+            <div className="relative origin-bottom rounded-t-2xl border-x border-t border-line bg-surface p-5 sm:p-7 motion-safe:transition-transform motion-safe:duration-200 motion-safe:[transform:perspective(1000px)_rotateX(var(--tilt-x,0deg))_rotateY(var(--tilt-y,0deg))] focus-within:[--tilt-x:0deg] focus-within:[--tilt-y:0deg]">
               {children}
             </div>
           </div>

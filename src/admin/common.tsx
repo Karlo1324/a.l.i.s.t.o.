@@ -35,7 +35,7 @@ export const WORKSPACE_USERS: Record<Exclude<Role, 'resident'>, AdminCtxValue['u
 }
 
 export const ACCESS: Record<Exclude<Role, 'resident'>, Page[]> = {
-  official: ['overview', 'incidents', 'verify', 'assign', 'tasks', 'monitor', 'analytics', 'activity', 'settings'],
+  official: ['overview', 'incidents', 'verify', 'assign', 'tasks', 'monitor', 'analytics', 'activity', 'users', 'settings'],
   admin: ['overview', 'incidents', 'verify', 'assign', 'tasks', 'monitor', 'analytics', 'activity', 'users', 'settings'],
 }
 

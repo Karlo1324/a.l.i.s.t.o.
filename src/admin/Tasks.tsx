@@ -1,10 +1,11 @@
-import { useState } from 'react'
-import { BadgeCheck, Camera, CircleCheck, Paperclip, Clock, MapPin, Navigation, Phone, Play, Siren, Truck } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { BadgeCheck, Camera, CircleCheck, ImagePlus, Clock, MapPin, Navigation, Phone, Play, Siren, Truck, X } from 'lucide-react'
 import { MapView } from '../components/Map'
 import { Avatar, Button, CategoryIcon, Checkbox, PriorityPill, ProgressBar, StatusPill, TextArea } from '../components/ui'
 import { CATEGORIES, PRIORITIES, STATUSES, type Status } from '../data/meta'
 import { type Incident } from '../data/records'
 import { cx, fmtTime, timeAgo } from '../lib/format'
+import { prepareReportPhoto } from '../lib/reportPhoto'
 import { useStore } from '../store'
 import { Drawer, PageHeader, Select, useAdmin } from './common'
 
@@ -167,11 +168,33 @@ function TaskDrawer({ inc, onClose, onMove, isResponder }: { inc?: Incident; onC
   const ctx = useAdmin()
   const { toast, refreshOfficialFeed } = useStore()
   const [note, setNote] = useState('')
-  const [attach, setAttach] = useState(false)
+  const [photo, setPhoto] = useState<string>()
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const cameraInput = useRef<HTMLInputElement>(null)
+  const libraryInput = useRef<HTMLInputElement>(null)
   const [updates, setUpdates] = useState<Record<string, { note: string; at: Date; photo?: string; by: string }[]>>({})
   const [saving, setSaving] = useState(false)
+  const photoUrls = useRef(new Set<string>())
+  useEffect(() => () => {
+    photoUrls.current.forEach(url => URL.revokeObjectURL(url))
+  }, [])
   if (!inc) return <Drawer open={false} onClose={onClose}>{null}</Drawer>
   const s = sla(inc)
+
+  const choosePhoto = async (file?: File) => {
+    if (!file) return
+    setPhotoBusy(true)
+    try {
+      const prepared = await prepareReportPhoto(file)
+      const next = URL.createObjectURL(prepared)
+      photoUrls.current.add(next)
+      setPhoto(next)
+    } catch {
+      toast('Could not prepare that photo. Choose a JPEG, PNG, or WebP image.', 'danger')
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
   const toggle = (idx: number, v: boolean) => {
     const cl = inc.checklist!.map((c, i) => (i === idx ? { ...c, done: v } : c))
     setSaving(true)
@@ -275,23 +298,28 @@ function TaskDrawer({ inc, onClose, onMove, isResponder }: { inc?: Incident; onC
           <div className="mt-6 rounded-[18px] p-4 ring-1 ring-line">
             <h3 className="text-[15px] font-semibold">Post field update</h3>
             <TextArea rows={3} className="mt-2" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What's the situation on the ground?" />
-            <div className="mt-3 flex items-center justify-between">
-              <Button size="sm" variant="ghost" icon={Camera} disabled>
-                {attach ? 'Remove photo' : 'Attach photo'}
-              </Button>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="secondary" icon={Camera} disabled={photoBusy} onClick={() => cameraInput.current?.click()}>Camera</Button>
+                <Button size="sm" variant="ghost" icon={ImagePlus} disabled={photoBusy} onClick={() => libraryInput.current?.click()}>Upload</Button>
+                <input ref={cameraInput} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={event => { void choosePhoto(event.target.files?.[0]); event.currentTarget.value = '' }} />
+                <input ref={libraryInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={event => { void choosePhoto(event.target.files?.[0]); event.currentTarget.value = '' }} />
+              </div>
               <Button
                 size="sm"
-                disabled={note.trim().length < 3}
+                disabled={note.trim().length < 3 || photoBusy}
                 onClick={() => {
-                  setUpdates({ ...updates, [inc.id]: [{ note, at: new Date(), by: ctx.user.responderId ? ctx.user.name : r ?? ctx.user.name, photo: undefined }, ...(updates[inc.id] ?? [])] })
+                  setUpdates({ ...updates, [inc.id]: [{ note, at: new Date(), by: ctx.user.responderId ? ctx.user.name : r ?? ctx.user.name, photo }, ...(updates[inc.id] ?? [])] })
                   setNote('')
-                  setAttach(false)
+                  setPhoto(undefined)
                   toast('Update saved in this panel only', 'success')
                 }}
               >
                 Post update
               </Button>
             </div>
+            {photo && <div className="relative mt-3 w-28 overflow-hidden rounded-lg border border-line"><img src={photo} alt="Field update attachment preview" className="aspect-square w-full object-cover" /><button type="button" onClick={() => setPhoto(undefined)} aria-label="Remove attached photo" className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-black/65 text-white"><X size={14} /></button></div>}
+            <p className="mt-2 text-xs text-ink-3">Photos are previewed locally and aren’t uploaded or saved yet.</p>
           </div>
         )}
 
@@ -306,7 +334,7 @@ function TaskDrawer({ inc, onClose, onMove, isResponder }: { inc?: Incident; onC
                   {fmtTime(u.at)}
                 </div>
                 <div className="mt-0.5">{u.note}</div>
-                {u.photo && <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-accent"><Paperclip size={11} /> 1 photo attached</div>}
+                {u.photo && <img src={u.photo} alt="Attached field update" className="mt-2 max-h-48 max-w-full rounded-lg object-cover" />}
               </div>
             </div>
           ))}

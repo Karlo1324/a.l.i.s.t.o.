@@ -7,8 +7,10 @@ import { ACCESS, PageHeader, Panel, useAdmin } from './common'
 import { ResidentAreaAssignments } from './ResidentAreaAssignments'
 
 export function UsersPage() {
-  const { token } = useAdmin()
-  const [staff, setStaff] = useState<{id: string; name: string; email: string; role: Role}[]>([])
+  const { token, role: currentRole } = useAdmin()
+  const isAdmin = currentRole === 'admin'
+  const [staff, setStaff] = useState<{id: string; name: string; email: string; role: Role; phone?: string; activeTasks?: number}[]>([])
+  const [accountsLoading, setAccountsLoading] = useState(true)
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('RESPONDER')
   const [busy, setBusy] = useState(false)
@@ -27,11 +29,20 @@ export function UsersPage() {
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     let active = true
-    import('../lib/staffAuth').then(async ({ listResponderAccessRequests, manageAccounts }) => {
-      const accountsResult = await manageAccounts(token)
+    setAccountsLoading(true)
+    void import('../lib/staffAuth').then(async auth => {
+      if (currentRole === 'official') {
+        const responders = await auth.listStaffResponders(token)
+        if (active) setStaff(responders.map(responder => ({
+          id: responder.id, name: responder.full_name, email: '', role: 'official',
+          phone: responder.phone, activeTasks: responder.active_tasks,
+        })))
+        return
+      }
+      const accountsResult = await auth.manageAccounts(token)
       if (active) setStaff(accountsResult)
       try {
-        const requests = await listResponderAccessRequests(token)
+        const requests = await auth.listResponderAccessRequests(token)
         if (active) {
           setResponderRequests(requests)
           setRequestError('')
@@ -42,10 +53,10 @@ export function UsersPage() {
           setRequestError(err instanceof Error ? err.message : 'Could not load responder access requests.')
         }
       }
-    })
-      .catch(err => { if (active) setMessage(err.message) })
+    }).catch(err => { if (active) setMessage(err instanceof Error ? err.message : 'Could not load staff accounts.') })
+      .finally(() => { if (active) setAccountsLoading(false) })
     return () => { active = false }
-  }, [token, revision])
+  }, [token, revision, currentRole])
 
   async function assign(event: FormEvent) {
     event.preventDefault()
@@ -119,8 +130,9 @@ export function UsersPage() {
   }
 
   return <>
-    <PageHeader title="Users & Roles" subtitle="Invite responders, manage staff access, and keep display names current." />
+    <PageHeader title="Users & Roles" subtitle={isAdmin ? 'Invite responders, manage staff access, and keep display names current.' : 'View active responders assigned to your barangay.'} />
     <div className="grid min-w-0 gap-6 [&_section_h2]:whitespace-normal [&_section_h2]:overflow-visible [&_section_h2+div]:whitespace-normal [&_section_h2+div]:overflow-visible">
+    {isAdmin && <>
     <div className="grid gap-4 sm:grid-cols-3">{(Object.keys(ROLES) as Role[]).map((role) => <div key={role} className="rounded-2xl bg-surface p-5 ring-1 ring-line"><RolePill role={role} /><div className="mt-3 text-3xl font-bold">{staff.filter((u) => u.role===role).length}</div></div>)}</div>
     <Panel title="Register responder" subtitle="Send a secure ALISTO invitation to a Gmail address. The responder will be assigned to your barangay.">
       <form onSubmit={invite} className="grid gap-4 py-3 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_auto] lg:items-end">
@@ -170,18 +182,22 @@ export function UsersPage() {
         </div>}
       {requestMessage && <p role="status" className="mt-2 text-sm text-ink-2">{requestMessage}</p>}
     </Panel>
-    <Panel title="Accounts" subtitle="Responder names are used in dispatch, assignments, and the mobile app.">{!staff.length ? <EmptyState icon={Users} title="No accounts" body="Registered profiles appear here." /> : <div className="divide-y divide-line">{staff.map((u) => <div key={u.id} className="flex flex-wrap items-center gap-4 py-4">
-      <div className="min-w-0 flex-1">
-        {editingId === u.id ? <label className="grid max-w-md gap-1.5 text-sm font-semibold text-ink-2">Responder name<TextInput autoFocus minLength={2} maxLength={80} value={editingName} disabled={renameBusy} onChange={event => setEditingName(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') setEditingId(null) }} /></label> : <><div className="truncate font-semibold">{u.name}</div><div className="truncate text-sm text-ink-3">{u.email}</div></>}
-      </div>
-      <RolePill role={u.role} />
-      {u.role === 'official' && (editingId === u.id ? <div className="flex gap-2">
-        <Button size="sm" variant="ghost" disabled={renameBusy} aria-label="Cancel rename" onClick={() => { setEditingId(null); setEditingName('') }}><X size={16} />Cancel</Button>
-        <Button size="sm" loading={renameBusy} disabled={editingName.trim().length < 2 || renameBusy} onClick={() => void saveResponderName(u.id)}>Save name</Button>
-      </div> : <Button size="sm" variant="ghost" onClick={() => { setEditingId(u.id); setEditingName(u.name) }}><Pencil size={16} />Rename</Button>)}
-    </div>)}</div>}</Panel>
     <ResidentAreaAssignments showPicker />
     <Panel title="Workspace views" subtitle="Screen access definitions; these do not authenticate users"><div className="space-y-4 pt-3">{(['official','admin'] as const).map((role) => <div key={role}><RolePill role={role} /><p className="mt-2 text-sm text-ink-2">{ACCESS[role].join(', ')}</p></div>)}</div></Panel>
+    </>}
+    <Panel title={isAdmin ? 'Accounts' : 'Responders in your barangay'} subtitle={isAdmin ? 'Responder names are used in dispatch, assignments, and the mobile app.' : 'Only active responders assigned to your barangay are shown. This list is read-only.'}>
+      {message && <p role="alert" className="mb-3 text-sm text-danger">{message}</p>}
+      {accountsLoading ? <p role="status" className="py-3 text-sm text-ink-2">Loading staff accounts…</p> : !staff.length ? <EmptyState icon={Users} title={isAdmin ? 'No accounts' : 'No active responders'} body={isAdmin ? 'Registered profiles appear here.' : 'No active responders are currently assigned to your barangay.'} /> : <div className="divide-y divide-line">{staff.map((u) => <div key={u.id} className="flex flex-wrap items-center gap-4 py-4">
+        <div className="min-w-0 flex-1">
+          {isAdmin && editingId === u.id ? <label className="grid max-w-md gap-1.5 text-sm font-semibold text-ink-2">Responder name<TextInput autoFocus minLength={2} maxLength={80} value={editingName} disabled={renameBusy} onChange={event => setEditingName(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') setEditingId(null) }} /></label> : <><div className="truncate font-semibold">{u.name}</div>{isAdmin ? <div className="truncate text-sm text-ink-3">{u.email}</div> : <div className="truncate text-sm text-ink-3">{u.phone || 'Phone not listed'} · {u.activeTasks ?? 0} active tasks</div>}</>}
+        </div>
+        <RolePill role={u.role} />
+        {isAdmin && u.role === 'official' && (editingId === u.id ? <div className="flex gap-2">
+          <Button size="sm" variant="ghost" disabled={renameBusy} aria-label="Cancel rename" onClick={() => { setEditingId(null); setEditingName('') }}><X size={16} />Cancel</Button>
+          <Button size="sm" loading={renameBusy} disabled={editingName.trim().length < 2 || renameBusy} onClick={() => void saveResponderName(u.id)}>Save name</Button>
+        </div> : <Button size="sm" variant="ghost" onClick={() => { setEditingId(u.id); setEditingName(u.name) }}><Pencil size={16} />Rename</Button>)}
+      </div>)}</div>}
+    </Panel>
     </div>
   </>
 }

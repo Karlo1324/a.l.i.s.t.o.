@@ -8,6 +8,8 @@ import { IncidentPulse } from './IncidentPulse'
 import { IncidentFrequency } from './IncidentFrequency'
 import { OperationsBoard } from './OfficialOverview'
 import { BroadcastForm } from './BroadcastForm'
+import { WeatherForecast } from '../components/WeatherForecast'
+import { BroadcastFeed } from '../resident/BroadcastFeed'
 
 
 const panel = 'staff-tilt-card rounded-[26px] border border-line bg-surface dark:border-[#36343e] dark:bg-[#201f26]'
@@ -39,13 +41,16 @@ export function Overview() {
 
   return <div className="space-y-5">
     <OperationsBoard reports={open} onOpenReport={setSelected} />
+    <WeatherForecast token={ctx.token} />
+    <BroadcastForm />
+    <BroadcastFeed title="Barangay broadcasts" />
 
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_255px]">
       <section className={cx(panel, 'grid overflow-hidden md:grid-cols-[200px_minmax(0,1fr)]')} aria-label="Incident summary and frequency">
-        <div className="border-b border-line bg-[#edf5f4] p-4 md:border-r md:border-b-0 dark:bg-[#252e31]">
+        <div className="border-b border-line bg-[color-mix(in_srgb,var(--surface)_90%,#76abae)] p-4 md:border-r md:border-b-0">
           <h2 className="mb-4 text-lg font-medium">Summary</h2>
-          <ul className="space-y-2">{stages.map(stage => <li key={stage.label} className="flex items-center gap-2 rounded-xl border px-2.5 py-2 text-sm" style={{ background: `color-mix(in srgb, ${stage.color} 10%, var(--surface))`, borderColor: `color-mix(in srgb, ${stage.color} 18%, var(--line))` }}>
-            <span className="size-2 shrink-0 rounded-full" style={{ background: stage.color }} aria-hidden="true" /><span className="min-w-0 flex-1 leading-snug">{stage.label}</span><span className="grid min-w-6 shrink-0 place-items-center rounded-full px-1.5 py-1 text-xs font-semibold tabular-nums" style={{ background: `color-mix(in srgb, ${stage.color} 20%, var(--surface))` }}>{stage.count}</span>
+          <ul className="divide-y divide-line">{stages.map(stage => <li key={stage.label} className="flex items-center gap-2 py-2.5 text-sm">
+            <span className="size-1.5 shrink-0 rounded-full" style={{ background: stage.color }} aria-hidden="true" /><span className="min-w-0 flex-1 leading-snug text-ink-2">{stage.label}</span><span className="shrink-0 text-right font-semibold tabular-nums">{stage.count}</span>
           </li>)}</ul>
           <p className="mt-4 flex items-center gap-2 text-xs text-ink-3"><Radio size={14} /> {officialFeedState === 'loading' ? 'Refreshing reports' : officialFeedState === 'error' ? 'Report feed unavailable' : 'Staff report feed'}</p>
         </div>

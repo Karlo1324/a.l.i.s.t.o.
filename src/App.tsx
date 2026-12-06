@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Building, ChevronRight, Moon, Sun } from 'lucide-react'
+import { ArrowUpRight, Building, ChevronRight } from 'lucide-react'
 import { LogoMark } from './components/ui'
 import { Segmented } from './resident/ResidentControls'
 import { ResidentApp, type ResidentJump } from './resident/ResidentApp'
 import { AdminApp } from './admin/AdminApp'
+import { CognitoOverview } from './admin/CognitoOverview'
+import { isStaffPilotCallback, staffPilotEnabled } from './lib/staffCognito'
 import { StoreProvider, useStore } from './store'
 import { Landing } from './Landing'
 import { cx } from './lib/format'
+import { ThemeToggle } from './components/ThemeToggle'
 
-type View = 'home' | 'resident' | 'admin'
+type View = 'home' | 'resident' | 'admin' | 'staff-pilot'
 
 export default function App() {
   return (
@@ -19,7 +22,10 @@ export default function App() {
 }
 
 function useHashView(): [View, (v: View) => void] {
-  const read = (): View => (location.hash === '#resident' ? 'resident' : location.hash === '#admin' ? 'admin' : 'home')
+  const read = (): View => {
+    if (staffPilotEnabled && (location.hash === '#staff-pilot' || isStaffPilotCallback())) return 'staff-pilot'
+    return location.hash === '#resident' ? 'resident' : location.hash === '#admin' ? 'admin' : 'home'
+  }
   const [v, setV] = useState<View>(read)
   useEffect(() => {
     const fn = () => setV(read())
@@ -32,18 +38,11 @@ function useHashView(): [View, (v: View) => void] {
 function Shell() {
   const [view, setView] = useHashView()
   if (view === 'resident') return <ResidentShowcase onHome={() => setView('home')} onAdmin={() => setView('admin')} />
+  if (view === 'staff-pilot') return <CognitoOverview onBack={() => setView('admin')} themeToggle={<ThemeToggle compact />} />
   if (view === 'admin') return <AdminApp onExit={() => setView('home')} onResident={() => setView('resident')} />
   return <Landing onResident={() => setView('resident')} onAdmin={() => setView('admin')} themeToggle={<ThemeToggle />} />
 }
 
-export function ThemeToggle({ compact = false }: { compact?: boolean }) {
-  const { dark, setTheme } = useStore()
-  return (
-    <button onClick={event => setTheme(dark ? 'light' : 'dark', event.currentTarget)} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} className={cx('flex items-center justify-center rounded-full bg-surface text-ink-2 transition hover:text-ink', compact ? 'h-9 w-9 shrink-0 border border-[var(--line-2)]' : 'h-10 w-10 shadow-card ring-1 ring-line')}>
-      {dark ? <Sun size={18} /> : <Moon size={18} />}
-    </button>
-  )
-}
 
 const JUMPS: { group: string; items: { to: ResidentJump; label: string }[] }[] = [
   {

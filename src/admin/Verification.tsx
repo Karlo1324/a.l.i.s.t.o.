@@ -93,7 +93,7 @@ export function Verification() {
     if (!inc && queue.length) select(queue.find(item => item.id === ctx.param)?.id ?? queue[0].id)
   }, [inc, queue, ctx.param, select])
 
-  const [ml, setMl] = useState<{ id: string; loading?: boolean; error?: string; matches?: { candidate_id: string; distance_m: number; score: number }[] }>()
+  const [ml, setMl] = useState<{ id: string; loading?: boolean; error?: string; matches?: { candidate_id: string; distance_m: number; score: number; description_similarity: number; duplicate_level: 'high' | 'possible' }[] }>()
   const findNearby = useCallback((inc: Incident) => {
     return incidents
       .filter((o) => o.id !== inc.id && o.status !== 'rejected')
@@ -103,7 +103,7 @@ export function Verification() {
         const sameCat = o.category === inc.category || (o.ai && inc.ai && o.ai.category === inc.ai.category)
         const listed = inc.duplicates?.includes(o.id)
         const score = Math.round(Math.max(0, (sameCat ? 45 : 5) + Math.max(0, 35 - (d / ctx.settings.dupRadius) * 30) + Math.max(0, 20 - hrs * 2)))
-        return { o, d, hrs, score: Math.min(98, score), listed }
+        return { o, d, hrs, score: Math.min(98, score), listed, descriptionSimilarity: undefined as number | undefined, highDuplicate: false }
       })
       .filter((x) => x.listed || (x.d <= ctx.settings.dupRadius && x.hrs < 24 && x.score >= 55))
       .sort((a, b) => b.score - a.score)
@@ -114,7 +114,7 @@ export function Verification() {
   const mlResult = ml?.id === inc?.id ? ml : undefined
   const dups = mlResult?.matches ? mlResult.matches.flatMap(match => {
     const o = incidents.find(item => item.id === match.candidate_id && item.id !== inc?.id && item.status !== 'rejected')
-    return o ? [{ o, d: match.distance_m, score: Math.round(match.score * 100) }] : []
+    return o ? [{ o, d: match.distance_m, score: Math.round(match.score * 100), descriptionSimilarity: match.description_similarity, highDuplicate: match.duplicate_level === 'high' }] : []
   }) : nearby
 
   const [mlRetry, setMlRetry] = useState(0)
@@ -141,9 +141,11 @@ export function Verification() {
       if (signal?.aborted) return
       setChecks(previous => ({ ...previous, dup: false }))
       setMl({ id, matches: result.candidates.slice(0, 5).filter((m: unknown) => {
-        const match = m as Partial<{ candidate_id: string; distance_m: number; score: number }> | null
+        const match = m as Partial<{ candidate_id: string; distance_m: number; score: number; description_similarity: number; duplicate_level: 'high' | 'possible' }> | null
         return match && typeof match.candidate_id === 'string' && typeof match.distance_m === 'number' && Number.isFinite(match.distance_m) &&
-          typeof match.score === 'number' && match.score >= 0 && match.score <= 1
+          typeof match.score === 'number' && match.score >= 0 && match.score <= 1 &&
+          typeof match.description_similarity === 'number' && match.description_similarity >= 0 && match.description_similarity <= 1 &&
+          (match.duplicate_level === 'high' || match.duplicate_level === 'possible')
       }) })
     } catch {
       if (!signal?.aborted) setMl({ id, error: 'ML check unavailable. Showing nearby suggestions instead.' })
@@ -433,7 +435,7 @@ export function Verification() {
                     </div>
                   ) : (
                     <div className="space-y-1.5">
-                      {dups.map(({ o, d, score }) => (
+                      {dups.map(({ o, d, score, descriptionSimilarity, highDuplicate }) => (
                         <div key={o.id} className="staff-tilt-card rounded-[14px] border border-[#dcd4e8] bg-[#f1edf7] p-2.5 dark:border-[#4c4358] dark:bg-[#302a39]">
                           <div className="flex gap-2.5">
                             <EvidencePhoto src={o.photos[0]} thumbnail className="size-11" />
@@ -442,6 +444,10 @@ export function Verification() {
                               <div className="text-[11px] text-ink-3">
                                 {o.code} · {d} m · {timeAgo(o.createdAt)}
                               </div>
+                              {descriptionSimilarity !== undefined && <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                                {highDuplicate && <span className="rounded-full bg-danger-soft px-2 py-0.5 font-semibold text-danger">High duplicate</span>}
+                                <span className="text-ink-2">Description similarity {Math.round(descriptionSimilarity * 100)}%</span>
+                              </div>}
                             </div>
                             <span className="shrink-0 text-xs font-medium text-[#665382] tabular-nums dark:text-[#cdbde4]">{score}% match</span>
                           </div>

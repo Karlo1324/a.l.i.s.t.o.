@@ -78,7 +78,7 @@ export interface NewReport {
 
 const Ctx = createContext<Store | null>(null)
 
-export function StoreProvider({ children, officialToken }: { children: ReactNode; officialToken?: string }) {
+export function StoreProvider({ children, officialToken, previewMode = false }: { children: ReactNode; officialToken?: string; previewMode?: boolean }) {
   const [officialFeedState, setOfficialFeedState] = useState<FeedState>(officialToken ? 'loading' : 'ready')
   const refreshFeedRef = useRef<() => void>(() => {})
   const refreshOfficialFeed = useCallback(() => refreshFeedRef.current(), [])
@@ -144,7 +144,7 @@ export function StoreProvider({ children, officialToken }: { children: ReactNode
   const authRevisionAtMount = useRef(authRevision.current)
   const initialAuthEventPending = useRef(true)
   useEffect(() => {
-    if (officialToken) return
+    if (officialToken || previewMode) return
     let active = true
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return
@@ -173,7 +173,7 @@ export function StoreProvider({ children, officialToken }: { children: ReactNode
       }
     })
     return () => { active = false; data.subscription.unsubscribe() }
-  }, [applyResidentUser, officialToken, sessionAttempt])
+  }, [applyResidentUser, officialToken, previewMode, sessionAttempt])
 
   const [theme, setThemeState] = useState<ThemeMode>(() => (localStorage.getItem('alisto-theme') as ThemeMode) || 'light')
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)

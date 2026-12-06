@@ -8,6 +8,7 @@ MODEL_VERSION = "2026-01-01"
 DEFAULT_MAX_DISTANCE_M = 250.0
 DEFAULT_TIME_WINDOW_HOURS = 72.0
 DEFAULT_MIN_SCORE = 0.65
+HIGH_DESCRIPTION_SIMILARITY = 0.80
 
 
 def haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -119,14 +120,21 @@ def detect_duplicates(
     cand_texts = [_compose_text(item["report"]) for item in filtered]
 
     text_scores = [0.0] * len(filtered)
-    if target_text and any(cand_texts):
-        try:
-            vectorizer = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), lowercase=True)
+    description_scores = [0.0] * len(filtered)
+    target_description = str(target.get("description") or "").strip()
+    candidate_descriptions = [str(item["report"].get("description") or "").strip() for item in filtered]
+    try:
+        vectorizer = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), lowercase=True)
+        if target_text and any(cand_texts):
             matrix = vectorizer.fit_transform([target_text] + cand_texts)
             sims = cosine_similarity(matrix[:1], matrix[1:])[0]  # type: ignore[index]
             text_scores = [float(s) for s in sims]
-        except ValueError:
-            text_scores = [0.0] * len(filtered)
+        if target_description and any(candidate_descriptions):
+            description_matrix = vectorizer.fit_transform([target_description] + candidate_descriptions)
+            description_sims = cosine_similarity(description_matrix[:1], description_matrix[1:])[0]  # type: ignore[index]
+            description_scores = [float(s) for s in description_sims]
+    except ValueError:
+        pass
 
     # 3. Combine distance, time, category, and text scores
     scored_candidates: List[Dict[str, Any]] = []
@@ -135,6 +143,8 @@ def detect_duplicates(
         dist_m = item["distance_m"]
         hours_apart = item["hours_apart"]
         text_sim = text_scores[idx]
+        description_sim = description_scores[idx]
+        is_high_duplicate = description_sim >= HIGH_DESCRIPTION_SIMILARITY
 
         dist_score = max(0.0, 1.0 - (dist_m / max_dist_m))
         time_score = max(0.0, 1.0 - (hours_apart / time_window_h))
@@ -147,13 +157,16 @@ def detect_duplicates(
 
         combined = min(1.0, round(0.45 * text_sim + 0.35 * dist_score + 0.20 * time_score + purok_bonus, 4))
 
-        if combined >= min_score:
+        if combined >= min_score or is_high_duplicate:
             cand_reasons = [
                 f"Same category ({target.get('category')}).",
                 f"Located {dist_m}m apart (within {int(max_dist_m)}m threshold).",
                 f"Reported {hours_apart}h apart (within {int(time_window_h)}h window).",
-                f"Text similarity score: {round(text_sim, 2)}.",
+                f"Overall text similarity score: {round(text_sim, 2)}.",
+                f"Description similarity score: {round(description_sim, 2)}.",
             ]
+            if is_high_duplicate:
+                cand_reasons.append("High duplicate flag: report descriptions are at least 80% similar.")
             if purok_bonus > 0:
                 cand_reasons.append(f"Matching purok ({target.get('purok')}).")
 
@@ -163,10 +176,12 @@ def detect_duplicates(
                 "distance_m": dist_m,
                 "hours_apart": hours_apart,
                 "text_similarity": round(text_sim, 4),
+                "description_similarity": round(description_sim, 4),
+                "duplicate_level": "high" if is_high_duplicate else "possible",
                 "reasons": cand_reasons,
             })
 
-    scored_candidates.sort(key=lambda x: x["score"], reverse=True)
+    scored_candidates.sort(key=lambda x: (x["duplicate_level"] == "high", x["description_similarity"], x["score"]), reverse=True)
     top_candidates = scored_candidates[:5]
 
     top_conf = top_candidates[0]["score"] if top_candidates else 0.80

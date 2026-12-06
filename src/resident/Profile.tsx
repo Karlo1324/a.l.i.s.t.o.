@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Bell, Info, LogOut, Monitor, Moon, Sun, User } from 'lucide-react'
 import { Segmented } from './ResidentControls'
 import { ProfileBarangaySettings } from '../components/ProfileBarangaySettings'
+import { ProfilePhotoEditor } from '../components/ProfilePhotoEditor'
 import { useStore } from '../store'
 import { Group, Row, Screen, useNav } from './common'
 
@@ -36,7 +37,14 @@ export function Profile() {
       <button onClick={retrySessionCheck}>Could not load your account. Retry</button>}</div>
   </Screen>
   return <Screen title="Profile"><div className="space-y-6">
-    <div className="mx-4 rounded-2xl bg-surface p-5"><User size={32} /><h2 className="mt-3 text-xl font-bold">{signedIn ? resident.name : 'Guest workspace'}</h2><p className="mt-2 text-sm text-ink-2">{signedIn ? resident.email || resident.phone : 'No account is signed in.'}</p></div>
+    <div className="mx-4 rounded-2xl bg-surface p-5 ring-1 ring-line">
+      <div className="flex items-center gap-4">
+        {signedIn && residentToken ? <ProfilePhotoEditor token={residentToken} name={resident.name} size={64} compact /> : <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-surface-2 text-ink-2"><User size={28} /></span>}
+        <div className="min-w-0"><h2 className="truncate text-xl font-bold">{signedIn ? resident.name : 'Guest workspace'}</h2><p className="mt-1 break-words text-sm text-ink-2">{signedIn ? resident.email || resident.phone : 'No account is signed in.'}</p></div>
+      </div>
+      {signedIn && tokenLoading && <p role="status" className="mt-3 text-xs text-ink-3">Loading profile photo…</p>}
+      {signedIn && tokenError && <p role="alert" className="mt-3 text-xs text-danger">{tokenError}</p>}
+    </div>
     <Group header="Appearance">
       <div className="p-2">
         <Segmented full value={theme} onChange={setTheme}

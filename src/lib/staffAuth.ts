@@ -8,6 +8,7 @@ export interface StaffSession {
   id: string
   name: string
   email: string
+  preview?: boolean
 }
 
 export interface ResidentAccount {
@@ -35,6 +36,8 @@ export interface MyProfileArea {
   role: string
   barangay_id: string | null
   barangay_name: string | null
+  municipality?: string | null
+  province?: string | null
   pending: {
     id: string
     psgc_code: string
@@ -119,18 +122,36 @@ export async function staffProfile(token: string) {
   return { id: String(profile.id), name: String(profile.full_name), role: role as StaffRole }
 }
 
+export async function verifyStaffSession({ token, expiresAt, userId, email }: {
+  token: string
+  expiresAt: number
+  userId: string
+  email?: string
+}): Promise<StaffSession> {
+  if (!token || !userId || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+    throw new Error('Your sign-in session is unavailable or has expired. Please sign in again.')
+  }
+  const profile = await staffProfile(token)
+  if (profile.id !== userId) throw new Error('Could not verify your staff account. Please sign in again.')
+  if (expiresAt <= Date.now()) throw new Error('Your sign-in session has expired. Please sign in again.')
+  return { ...profile, token, expiresAt, email: email ?? '' }
+}
+
 export async function signInStaff(identity: { email: string } | { phone: string }, password: string): Promise<StaffSession> {
   if (!url || !key) throw new Error('Staff access is unavailable until Supabase is configured.')
+  const requestedAt = Date.now()
   const response = await fetch(new URL('/auth/v1/token?grant_type=password', url), {
     method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...identity, password }),
   })
   if (!response.ok) throw new Error('Unable to sign in with those credentials.')
   const auth = await response.json()
-  if (!auth.access_token || !(auth.expires_in > 0)) throw new Error('Invalid sign-in response.')
-  const profile = await staffProfile(auth.access_token)
-  if (profile.id !== auth.user?.id) throw new Error('Staff profile does not match the signed-in account.')
-  return { ...profile, token: auth.access_token, expiresAt: Date.now() + auth.expires_in * 1000, email: auth.user?.email ?? '' }
+  return verifyStaffSession({
+    token: auth.access_token,
+    expiresAt: requestedAt + auth.expires_in * 1000,
+    userId: auth.user?.id,
+    email: auth.user?.email,
+  })
 }
 
 export async function signOutStaff(token: string) {
