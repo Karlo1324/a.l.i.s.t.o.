@@ -7,6 +7,9 @@ import type { Incident } from '../data/records'
 import { cx, fmtDateTime, timeAgo } from '../lib/format'
 import { useAdmin } from './common'
 import { EvidencePhoto } from './EvidencePhoto'
+import { BroadcastForm } from './BroadcastForm'
+import { IncidentFrequency } from './IncidentFrequency'
+import './operations.css'
 
 
 const needsReview = (item: Incident) => item.status === 'pending' || item.status === 'review'
@@ -16,13 +19,15 @@ const rank = (item: Incident) => item.priority ? PRIORITY_KEYS.indexOf(item.prio
 
 
 
-export function OperationsBoard({ reports, onOpenReport }: {
+export function OperationsBoard({ reports, allReports, onOpenReport }: {
   reports: readonly Incident[]
+  allReports: readonly Incident[]
   onOpenReport: (id: string) => void
 }) {
   const { go } = useAdmin()
   const [selectedId, select] = useState<string>()
   const [sort, setSort] = useState('newest')
+
   const reportOpenTimer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(reportOpenTimer.current), [])
 
@@ -50,20 +55,34 @@ export function OperationsBoard({ reports, onOpenReport }: {
   const reviewCount = reports.filter(needsReview).length
   const criticalCount = reports.filter(item => item.priority === 'critical').length
 
-  return <div className="grid gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(230px,0.8fr)] 2xl:grid-cols-[minmax(0,1.55fr)_minmax(260px,0.85fr)_280px]">
-    <section className="relative isolate overflow-hidden rounded-[32px] border border-line bg-surface">
-      <MapView className="h-[430px] lg:h-[540px]" markers={markers} selectedId={selected?.id} onSelect={select} autoLocate={false}
-        focus={anchor && { x: anchor.x, y: anchor.y, key: anchor.id }} clusters>
-        <header className="staff-tilt-card absolute top-3 left-3 w-56 max-w-[calc(100%_-_1.5rem)] rounded-[22px] border border-line bg-surface/95 p-4 shadow-float sm:top-5 sm:left-5 sm:w-64 sm:p-5">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-2"><Radio size={14} /> Barangay operations</p>
-          <h1 className="mt-2 text-2xl leading-none font-semibold tracking-tight sm:text-[34px]">Incident<br />Control Centre</h1>
-          <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3">
-            {[['Open', reports.length], ['To review', reviewCount], ['Critical', criticalCount]].map(([label, value]) => <div key={label}><dt className="text-[11px] text-ink-2">{label}</dt><dd className="text-xl font-medium tabular-nums">{value}</dd></div>)}
-          </dl>
-          <button type="button" onClick={() => go('monitor')} className="mt-4 inline-flex items-center gap-2 rounded-full bg-ink px-3 py-2 text-xs font-medium text-[var(--bg)]">Open full map <ArrowUpRight size={13} /></button>
-        </header>
-      </MapView>
+  return <div className="ops-board">
+    <div className="ops-background-map" aria-label="Incident map background">
+      <MapView className="absolute inset-0" markers={markers} selectedId={selected?.id} onSelect={select} autoLocate={false}
+        renderIncidentCard={id => {
+          const incident = markers.find(item => item.id === id)
+          return incident && <button type="button" className="ops-incident-map-card" onClick={() => onOpenReport(incident.id)}>
+            <span className="ops-incident-map-card-top"><span>{incident.title}</span><ArrowUpRight size={16} /></span>
+            <span className="ops-incident-map-card-address">{incident.address || 'Address not provided'}</span>
+            <span className="ops-incident-map-card-status">{STATUSES[incident.status].label}</span>
+          </button>
+        }}
+        focus={anchor && { x: anchor.x, y: anchor.y, zoom: 0.4, key: anchor.id }} initialZoom={0.4} clusters heatmap controlsClassName="ops-overview-map-controls" />
+    </div>
+    <header className="ops-heading">
+      <div><p className="ops-eyebrow"><Radio size={13} /> BARANGAY OPERATIONS</p><h1>Incident command</h1><p className="mt-2 text-sm text-ink-2">A clear picture of your area. A focused response to every report.</p></div>
+      <Button variant="secondary" icon={ArrowUpRight} onClick={() => go('monitor')}>Open monitoring</Button>
+    </header>
+    <div className="ops-metrics">
+      {[{ label: 'Open incidents', value: reports.length, note: 'Across your reporting area', page: 'incidents' as const }, { label: 'Awaiting review', value: reviewCount, note: 'Pending human verification', page: 'verify' as const }, { label: 'Critical priority', value: criticalCount, note: 'Flagged for urgent attention', page: 'incidents' as const }].map((metric, index) => <button type="button" key={metric.label} onClick={() => go(metric.page)} className="ops-metric"><span className="ops-eyebrow">{metric.label}<ArrowUpRight size={16} /></span><strong className={index === 2 && metric.value ? 'text-danger' : ''}>{metric.value.toString().padStart(2, '0')}</strong><span className="text-xs text-ink-2">{metric.note}</span></button>)}
+    </div>
+    <div className="ops-command-grid">
+    <section className="ops-map-panel" aria-label="Area overview">
+      <div className="ops-broadcast-actions"><BroadcastForm /></div>
+      <div className="ops-map-caption"><div><span className="ops-eyebrow">SITUATIONAL AWARENESS</span><h2>Area overview</h2></div><span className="text-xs text-ink-2">{markers.length} located</span></div>
+      <button type="button" onClick={() => go('monitor')} className="ops-map-explore inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2.5 text-xs font-medium text-ink shadow-float">Explore map <ArrowUpRight size={14} /></button>
     </section>
+
+    <section aria-label="Incident analytics" className="ops-map-analytics"><IncidentFrequency reports={allReports} /></section>
 
     <section aria-label="Selected incident"
           onClick={event => {
@@ -71,11 +90,11 @@ export function OperationsBoard({ reports, onOpenReport }: {
             if (window.getSelection()?.isCollapsed === false) return
             onOpenReport(selected.id)
           }}
-          className={cx('staff-tilt-card order-3 flex min-w-0 flex-col rounded-[26px] border border-line-2 bg-[#eaf3f3] p-4 text-ink shadow-[inset_0_1px_0_#ffffff99,0_10px_24px_-18px_#17353780] sm:p-5 lg:order-0 dark:bg-[#233033] dark:shadow-[inset_0_1px_0_#ffffff12,0_12px_26px_-16px_#000000aa]', selected && 'cursor-pointer hover:border-accent/40')}>
+          className={cx('ops-selected-panel flex min-w-0 flex-col rounded-[28px] border border-line-2 bg-surface p-5 text-ink', selected && 'cursor-pointer hover:border-accent/40')}>
       {selected ? <>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="inline-flex items-center gap-2 text-xs font-semibold text-ink-2"><span className="h-3 w-1 rounded-full bg-[#76ABAE]" aria-hidden="true" />Selected incident</span><StatusPill status={selected.status} size="sm" /></div>
-        <div className={cx('relative w-full', selected.photos[0] ? 'min-h-52 grow sm:min-h-56' : 'h-28')}>
-          <EvidencePhoto src={selected.photos[0]} alt={`Evidence photo for ${selected.title}`} fit="cover" className={cx('absolute inset-0 rounded-2xl', selected.photos[0] ? 'border-black/25 bg-[#192427] shadow-inner [&_div]:text-slate-300' : 'bg-surface/60')} />
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="inline-flex items-center gap-2 text-xs font-semibold text-ink-2"><span className="h-3 w-1 rounded-full bg-accent" aria-hidden="true" />Selected incident</span><span className="ops-selected-status"><StatusPill status={selected.status} size="sm" /></span></div>
+        <div className={cx('relative w-full', selected.photos[0] ? 'h-48' : 'h-24')}>
+          <EvidencePhoto src={selected.photos[0]} alt={`Evidence photo for ${selected.title}`} fit="cover" className={cx('absolute inset-0 rounded-2xl', selected.photos[0] ? 'border-black/25 bg-[#141414] shadow-inner [&_div]:text-slate-300' : 'bg-surface/60')} />
         </div>
         <h2 className="mt-4 break-words text-xl leading-tight font-semibold tracking-tight">{selected.title}</h2>
         <p className="mt-2 flex items-start gap-2 text-sm text-ink-2"><MapPin size={16} className="mt-0.5 shrink-0" />{selected.address || 'Address not provided'}</p>
@@ -92,12 +111,12 @@ export function OperationsBoard({ reports, onOpenReport }: {
       </> : <div className="grid min-h-40 flex-1 place-content-center text-center"><p className="font-medium">No active incidents</p><p className="mt-1 text-sm text-ink-2">A report preview will appear here.</p></div>}
     </section>
 
-    <section aria-labelledby="operations-queue-title" className="min-w-0 rounded-2xl border border-line bg-surface lg:col-span-2 2xl:col-span-1">
+    <section aria-labelledby="operations-queue-title" className="ops-queue-panel min-w-0 overflow-hidden rounded-[28px] border border-line bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
         <h2 id="operations-queue-title" className="text-base font-semibold">Report queue <span className="ml-1.5 inline-flex rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-ink-2 tabular-nums">{queue.length} open</span></h2>
         <select aria-label="Sort report queue" value={sort} onChange={event => setSort(event.target.value)} className="rounded-lg border border-line-2 bg-surface-2 px-2 py-1.5 text-xs"><option value="priority">Priority first</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
       </div>
-      {queue.length ? <ul className="staff-report-queue grid max-h-64 content-start gap-2 overflow-y-auto p-2 2xl:max-h-[465px]">{queue.map(item => {
+      {queue.length ? <ul className="staff-report-queue grid max-h-80 content-start gap-2 overflow-y-auto p-3">{queue.map(item => {
         const active = item.id === selected?.id
         return <li className="min-w-0" key={item.id}><button type="button" aria-pressed={active} onClick={() => select(item.id)} className={cx('flex min-h-16 w-full items-center gap-3 rounded-lg border px-2.5 py-2 text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent', active ? 'border-accent/30 bg-accent-soft text-ink' : 'border-transparent hover:bg-surface-2')}>
           {item.photos[0] ? <EvidencePhoto src={item.photos[0]} thumbnail className="size-10 rounded-md" /> : <span className="shrink-0"><CategoryIcon category={item.category} size={40} /></span>}
@@ -113,5 +132,6 @@ export function OperationsBoard({ reports, onOpenReport }: {
         </button></li>
       })}</ul> : <p className="px-4 py-4 text-sm text-ink-2">New reports will appear here.</p>}
     </section>
+    </div>
   </div>
 }

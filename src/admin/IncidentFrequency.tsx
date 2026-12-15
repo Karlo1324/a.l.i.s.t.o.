@@ -118,7 +118,7 @@ function Dot({ color }: { color: string }) {
 }
 
 function Controls<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: ReadonlyArray<readonly [T, string]>; onChange: (value: T) => void }) {
-  return <div role="group" aria-label={label} className="inline-flex gap-0.5 rounded-lg border border-line bg-surface-2 p-0.5">
-    {options.map(([option, text]) => <button key={option} type="button" aria-pressed={option === value} onClick={() => onChange(option)} className={cx('rounded-md border px-2.5 py-1 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent', option === value ? 'border-line-2 bg-surface text-ink shadow-sm' : 'border-transparent text-ink-2 hover:bg-surface/50 hover:text-ink')}>{text}</button>)}
+  return <div role="group" aria-label={label} className="inline-flex gap-0.5 rounded-full border border-line bg-surface-2 p-1">
+    {options.map(([option, text]) => <button key={option} type="button" aria-pressed={option === value} onClick={() => onChange(option)} className={cx('rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent', option === value ? 'border-line-2 bg-surface text-ink shadow-sm' : 'border-transparent text-ink-2 hover:bg-surface/50 hover:text-ink')}>{text}</button>)}
   </div>
 }

@@ -45,18 +45,18 @@ export function BroadcastForm() {
   return <>
     <Button icon={Radio} onClick={() => { setStatus(''); setPublished(false); setOpen(true) }}>Create broadcast</Button>
     {open && createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#060d1f]/55 p-4 backdrop-blur-sm" onMouseDown={event => {
+      <div className="ops-modal-root fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={event => {
         if (event.target === event.currentTarget && !busy) setOpen(false)
       }}>
-        <section role="dialog" aria-modal="true" aria-labelledby="broadcast-dialog-title" className="w-full max-w-lg rounded-3xl border border-line bg-surface shadow-pop">
-          <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
-            <div><h2 id="broadcast-dialog-title" className="text-lg font-semibold">Create barangay broadcast</h2><p className="mt-1 text-sm text-ink-3">Visible in-app to residents and responders assigned to your barangay.</p></div>
+        <section role="dialog" aria-modal="true" aria-labelledby="broadcast-dialog-title" className="ops-modal-panel w-full max-w-lg overflow-hidden rounded-3xl border border-line bg-surface shadow-pop">
+          <header className="ops-modal-header flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+            <div><h2 id="broadcast-dialog-title" className="ops-modal-title text-lg font-semibold">Create barangay broadcast</h2><p className="mt-1 text-sm text-ink-3">Visible in-app to residents and responders assigned to your barangay.</p></div>
             <button type="button" aria-label="Close broadcast dialog" disabled={busy} onClick={() => setOpen(false)} className="rounded-xl p-2 text-ink-2 hover:bg-surface-2 disabled:opacity-50"><X size={18} /></button>
           </header>
           {published ? <div className="space-y-4 p-5">
             <div className="flex items-start gap-3 rounded-2xl border border-line bg-surface-2 p-4"><CheckCircle2 size={20} className="mt-0.5 shrink-0 text-success" /><p role="status" className="text-sm font-medium text-ink">{status}</p></div>
             <div className="flex justify-end"><Button type="button" onClick={() => setOpen(false)}>Done</Button></div>
-          </div> : <form onSubmit={publish} className="space-y-4 p-5">
+          </div> : <form onSubmit={publish} className="ops-modal-body space-y-4 p-5">
             {!title && !body && <button type="button" disabled={busy} className="text-sm font-semibold text-accent hover:underline" onClick={() => {
               setTitle('Heavy rain advisory')
               setBody('Heavy rain has been reported in our area. Please avoid flooded roads and watch for further updates.')

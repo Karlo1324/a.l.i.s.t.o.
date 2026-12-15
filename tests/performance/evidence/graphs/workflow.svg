@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="490" viewBox="0 0 1000 490" role="img" aria-labelledby="title desc">
+  <title id="title">A.L.I.S.T.O. resident report to staff verification queue</title>
+  <desc id="desc">Two web clients use separate Supabase sessions. The resident submits a report through the Supabase API and PostgreSQL stores it and returns a tracking reference. Staff fetch the feed and check the matching report is pending. Photos and ML are outside the measured workflow.</desc>
+  <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#1d4ed8"/></marker></defs>
+  <rect width="1000" height="490" rx="22" fill="#f8fafc"/>
+  <g font-family="Arial, sans-serif" fill="#0f172a">
+    <text x="40" y="57" font-size="29" font-weight="bold">A.L.I.S.T.O. | Resident report to verification queue</text>
+    <text x="40" y="86" font-size="16" fill="#475569">Lab 10 · Baseline workflow and k6 timing points</text>
+    <g fill="white" stroke="#cbd5e1" stroke-width="2">
+      <rect x="40" y="130" width="260" height="80" rx="12"/><rect x="40" y="255" width="260" height="80" rx="12"/>
+      <rect x="390" y="168" width="240" height="130" rx="12"/><rect x="728" y="168" width="232" height="130" rx="12"/>
+    </g>
+    <g font-size="19" font-weight="bold">
+      <text x="58" y="158">Resident Web App</text><text x="58" y="284">Officials Dashboard</text>
+      <text x="408" y="199">Supabase HTTP API</text><text x="746" y="199">Supabase PostgreSQL</text>
+    </g>
+    <g font-size="15" fill="#334155">
+      <text x="58" y="181">Submit a no-photo report</text><text x="58" y="200">Receive tracking reference</text>
+      <text x="58" y="307">Open verification queue</text><text x="58" y="326">Confirm reference is pending</text>
+      <text x="408" y="226">submit_resident_report</text><text x="408" y="253">official_reports</text>
+      <text x="408" y="277">Separate Supabase Auth JWTs</text>
+      <text x="746" y="226">Save report as pending</text><text x="746" y="253">Scope feed to staff barangay</text>
+      <text x="746" y="277">Return reference or feed</text>
+    </g>
+    <g stroke="#1d4ed8" stroke-width="2.5" fill="none" marker-end="url(#arrow)">
+      <path d="M301 172 H342 V217 H384"/><path d="M301 294 H354 V254 H384"/>
+      <path d="M636 235 H722" marker-start="url(#arrow)"/>
+    </g>
+    <rect x="40" y="370" width="920" height="82" rx="12" fill="#e0edff"/>
+    <text x="60" y="402" font-size="17" font-weight="bold">k6 measures: resident submission and staff queue read</text>
+    <text x="60" y="428" font-size="15" fill="#334155">Smoke also checks the complete submit-to-queue flow. Evidence photos and ML checks are outside the baseline.</text>
+  </g>
+</svg>

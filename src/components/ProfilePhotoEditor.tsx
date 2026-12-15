@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from
 import { Camera, Minus, Plus, X } from 'lucide-react'
 import { cacheUploadedProfilePhoto, getCachedProfilePhoto, loadProfilePhoto } from '../lib/profilePhotoCache'
 
-const maxBytes = 4_000_000
+import { loadPhotoSource, MAX_REPORT_PHOTO_BYTES } from '../lib/reportPhoto'
+
+const maxBytes = MAX_REPORT_PHOTO_BYTES
 const targetBytes = 500_000
-const acceptedTypes = ['image/jpeg', 'image/png', 'image/webp']
+
 const cropSize = 320
 
 type Photo = { url: string; image: HTMLImageElement }
@@ -57,18 +59,15 @@ export function ProfilePhotoEditor({ token, name, size = 72, compact = false }: 
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    if (!acceptedTypes.includes(file.type)) { setMessage('Choose a JPEG, PNG, or WebP image.'); return }
-    if (!file.size || file.size >= maxBytes) { setMessage('Choose an image under 4 MB.'); return }
-    const objectUrl = URL.createObjectURL(file)
-    const image = new Image()
-    image.onload = () => {
-      setPhoto(current => { if (current) URL.revokeObjectURL(current.url); return { url: objectUrl, image } })
+    try {
+      const source = await loadPhotoSource(file)
+      setPhoto(current => { if (current) URL.revokeObjectURL(current.url); return source })
       setZoom(1)
       setPan({ x: 0, y: 0 })
       setMessage('')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not read that image.')
     }
-    image.onerror = () => { URL.revokeObjectURL(objectUrl); setMessage('Could not read that image.') }
-    image.src = objectUrl
   }
 
   function imageGeometry() {
@@ -135,8 +134,8 @@ export function ProfilePhotoEditor({ token, name, size = 72, compact = false }: 
         if (quality > 0.4) quality = Math.max(0.4, quality - 0.12)
         else dimension = Math.max(256, Math.round(dimension * 0.8))
       }
-      if (!blob) throw new Error('Could not compress this image. Please choose another photo.')
-      if (blob.size > maxBytes) throw new Error('Could not reduce the image enough. Please choose another photo.')
+      if (!blob?.size || blob.type !== 'image/jpeg') throw new Error('Could not compress this image. Please choose another photo.')
+      if (blob.size >= maxBytes) throw new Error('Could not reduce the image enough. Please choose another photo.')
       const response = await fetch('/api/profile-photo?action=upload', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'image/jpeg' },

@@ -24,6 +24,9 @@ class SessionModule : Module() {
   }
   override fun definition() = ModuleDefinition {
     Name("ResidentSession")
+    AsyncFunction("prepareReportPhoto") { uri: String ->
+      prepareReportPhoto(requireNotNull(appContext.reactContext).cacheDir, uri)
+    }
     Function("save") { value: String ->
       val cipher = Cipher.getInstance("AES/GCM/NoPadding")
       cipher.init(Cipher.ENCRYPT_MODE, key())

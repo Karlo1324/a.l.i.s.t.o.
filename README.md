@@ -45,7 +45,15 @@ Sign in to the staff dashboard, open the monitoring map, and select **Map filter
 
 ## Run the native Android app
 
-The resident app on the web includes an Android-style desktop preview. To install the native app on an emulator or phone, follow the [Android setup instructions](apps/resident-mobile/README.md). Signed-in submissions use Supabase, while guest drafts are saved on the device.
+The resident app on the web includes an Android-style desktop preview. To install the native app on an emulator or phone, follow the [Android setup instructions](apps/resident-mobile/README.md). Signed-in reports use Supabase for records and Cloudinary for new photo files, while guest drafts are saved on the device.
+
+## Photo storage
+
+New report photos from both the web and native Android clients use the authenticated `/api/evidence` backend, which stores the files privately in Cloudinary. Profile photos use `/api/profile-photo` with the same private storage provider. Files are not uploaded to Supabase Storage. Supabase still holds authentication, report records, and photo metadata. Existing Supabase photos remain readable; this change does not migrate or delete them.
+
+The backend needs `SUPABASE_SERVICE_ROLE_KEY`, the Supabase URL/public key, and `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. Keep service-role and Cloudinary secrets server-only. Apply the private-evidence and profile-photo migrations before enabling uploads. Web uploads no longer depend on the old storage feature flags and never silently fall back to Supabase. Run `npm run dev:api` during local web development.
+
+For Android, set `EXPO_PUBLIC_ALISTO_API_ORIGIN` to your deployed HTTPS application origin and rebuild the APK. The origin must serve `/api/evidence` using the same Supabase project. Missing configuration prevents photo submissions; no-photo reports can still use the database RPC. See the [Android setup instructions](apps/resident-mobile/README.md).
 
 ## Machine-learning implementation guide
 
@@ -81,7 +89,7 @@ Supabase Auth — email/password authentication and JWT sessions.
 PostgreSQL — profiles, reports, assignments, barangays, notifications, broadcasts, and audit data.
 Custom PostgreSQL RPC APIs — functions such as submit_resident_report(), official_reports(), staff_assign_report(), and staff_update_report().
 Row-Level Security — restricts records by user, role, account status, and barangay.
-Supabase Storage — private incident photos and evidence.
+Cloudinary — new private report evidence and profile photos, uploaded through authenticated backend routes. Supabase Storage remains read-only in the clients for older evidence.
 PostGIS/geospatial data — report coordinates and map locations.
 OpenFreeMap + MapLibre — map rendering and location display.
 Expo Location and Notifications — Android GPS tracking and local assignment alerts.

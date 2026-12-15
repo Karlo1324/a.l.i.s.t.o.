@@ -159,7 +159,7 @@ function Shell({ preview, onExit, onResident, onBack, backLabel, onSignOut }: { 
       resetTilt()
       return
     }
-    const card = target.closest<HTMLElement>('.staff-tilt-card')
+    const card = target.closest<HTMLElement>('.staff-tilt-card, .ops-heading, .ops-metric, .ops-selected-panel, .ops-queue-panel, .ops-map-caption, .ops-map-analytics')
     if (!card || !event.currentTarget.contains(card) || card.querySelector('.alisto-map, table, canvas')) {
       resetTilt()
       return
@@ -241,7 +241,7 @@ function Shell({ preview, onExit, onResident, onBack, backLabel, onSignOut }: { 
   const sidebar = () => (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 px-4 pt-5 pb-4">
-        <LogoMark size={36} />
+        <LogoMark size={36} variant="dark" />
         <div className="min-w-0 flex-1 leading-tight">
           <div className="text-[14px] font-bold tracking-[0.1em]">A.L.I.S.T.O.</div>
           <div className="truncate text-[11px] text-ink-3">Community operations</div>
@@ -266,7 +266,7 @@ function Shell({ preview, onExit, onResident, onBack, backLabel, onSignOut }: { 
                       setMobileNav(false)
                     }}
                     aria-current={on ? 'page' : undefined}
-                                        className={cx('mb-1 flex min-h-10 w-full items-center gap-2.5 rounded-xl border px-3 text-sm font-medium transition', on ? 'border-transparent bg-[#f5e7c2] text-[#2d2619]' : 'border-transparent text-ink-2 hover:bg-surface-2 hover:text-ink')}
+                                        className={cx('ops-nav-item mb-1 flex min-h-10 w-full items-center gap-2.5 rounded-xl border px-3 text-sm font-medium transition', on ? 'is-active' : '')}
                   >
                     <n.icon size={18} strokeWidth={on ? 2.2 : 1.9} />
                     <span className="flex-1 truncate text-left">{label}</span>
@@ -307,6 +307,7 @@ function Shell({ preview, onExit, onResident, onBack, backLabel, onSignOut }: { 
 
   const unread = staffNotifs.filter((n) => !n.read).length
   const isMap = ctx.page === 'monitor'
+  const glassOverviewHeader = ctx.page === 'overview' && !preview && officialFeedState !== 'error'
 
   return (
     <div className="staff-workspace flex h-full overflow-hidden bg-bg text-ink" onPointerMove={moveTilt} onPointerLeave={resetTilt} onPointerCancel={resetTilt}>
@@ -316,11 +317,11 @@ function Shell({ preview, onExit, onResident, onBack, backLabel, onSignOut }: { 
           <aside aria-label="Workspace navigation" className="absolute inset-y-0 left-0 w-[300px] max-w-[calc(100vw-16px)] animate-slide-in border-r border-line bg-surface shadow-pop">{sidebar()}</aside>
         </div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="relative z-30 flex min-h-[68px] shrink-0 items-center gap-1.5 border-b border-line px-2 sm:gap-2 sm:px-5 lg:px-7">
+      <div className={cx('relative flex min-w-0 flex-1 flex-col', glassOverviewHeader && 'ops-fullscreen-overview')}>
+        <header className={cx('ops-header z-30 flex min-h-[68px] shrink-0 items-center gap-1.5 border-b border-line px-2 sm:gap-2 sm:px-5 lg:px-7', glassOverviewHeader ? 'absolute inset-x-0 top-0' : 'relative')}>
           {ctx.page !== 'overview' && <IconButton icon={ArrowLeft} label={backLabel} className="shrink-0" onClick={onBack} />}
           <IconButton icon={MenuIcon} label="Open workspace navigation" onClick={() => setMobileNav(true)} />
-          <button onClick={() => ctx.go('overview')} className="hidden items-center gap-2 whitespace-nowrap rounded-full pr-1 text-sm font-semibold tracking-wide sm:flex" aria-label="A.L.I.S.T.O. overview"><LogoMark size={30} /> A.L.I.S.T.O.</button>
+          <button onClick={() => ctx.go('overview')} className="hidden items-center gap-2 whitespace-nowrap rounded-full pr-1 text-sm font-semibold tracking-wide sm:flex" aria-label="A.L.I.S.T.O. overview"><LogoMark size={30} variant="dark" /> A.L.I.S.T.O.</button>
           <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink-2 sm:hidden">{current?.label}</span>
           <PrimaryNavDock items={primaryNav} page={ctx.page} onNavigate={ctx.go} />
           <span className="hidden flex-1 sm:block lg:hidden" />
@@ -338,7 +339,7 @@ function Shell({ preview, onExit, onResident, onBack, backLabel, onSignOut }: { 
         {preview && <p role="status" className="border-b border-[#d9a40b]/20 bg-[#d9a40b]/10 px-4 py-2 text-center text-xs font-semibold text-ink-2">Local preview mode · no account is signed in and changes are not saved</p>}
         {!preview && (ctx.role === 'admin' || ctx.role === 'official') && officialFeedState === 'error' && <p role="alert" className="px-5 py-2 text-sm text-danger">Could not load resident reports. Use Refresh reports to retry.</p>}
         <main id="admin-main" ref={mainRef} className={cx('min-h-0 flex-1', isMap ? 'relative overflow-hidden' : 'overflow-y-auto')}>
-          <div key={ctx.page + (ctx.param ?? '') + ctx.role} className={cx('staff-page-reveal', isMap ? 'h-full' : 'mx-auto max-w-[1440px] px-4 py-6 md:px-8 md:py-8')}>
+          <div key={ctx.page + (ctx.param ?? '') + ctx.role} className={cx('staff-page-reveal', isMap ? 'h-full' : ctx.page === 'overview' ? 'staff-overview-page' : 'mx-auto max-w-[1440px] px-4 py-6 md:px-8 md:py-8')}>
             {!allowed.includes(ctx.page) ? <Restricted onBack={() => ctx.go('overview')} /> : (
               <Suspense fallback={<StaffPageSkeleton page={ctx.page} />}>
                 <PageView page={ctx.page} />
@@ -369,7 +370,7 @@ function PrimaryNavDock({ items, page, onNavigate }: { items: typeof NAV; page: 
 
   return <nav aria-label="Primary workspace navigation" onPointerMove={handleMove} onPointerLeave={reset} onPointerCancel={reset}
     className="staff-nav-dock mx-auto hidden items-center gap-0.5 rounded-full border border-line bg-surface/90 p-1 backdrop-blur-md lg:flex">
-    {items.map(item => <button type="button" key={item.page} data-dock-item aria-current={page === item.page ? 'page' : undefined} onClick={() => onNavigate(item.page)} className={cx('rounded-full px-3 py-2 text-xs whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent xl:px-4', page === item.page ? 'bg-[#f5e7c2] font-semibold text-[#2d2619]' : 'text-ink-2 hover:bg-surface-2 hover:text-ink')}>
+    {items.map(item => <button type="button" key={item.page} data-dock-item aria-current={page === item.page ? 'page' : undefined} onClick={() => onNavigate(item.page)} className={cx('rounded-full px-3 py-2 text-xs whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent xl:px-4', page === item.page ? 'bg-accent font-semibold text-accent-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink')}>
       <span className="staff-dock-label block">{item.label}</span>
     </button>)}
   </nav>

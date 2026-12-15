@@ -1,4 +1,4 @@
-import { MAX_REPORT_PHOTO_BYTES } from './reportPhoto'
+
 import { isEvidenceId, loadEvidenceLinks, submitEvidenceReport, uploadEvidence } from './evidenceApi'
 import type { Incident, ResidentNotification } from '../data/records'
 import { createClient } from '@supabase/supabase-js'
@@ -7,15 +7,12 @@ import { fromLatLng, toLatLng } from './geo'
 import type { NewReport } from '../store'
 import type { Status } from '../data/meta'
 
-const cloudinaryEnabled = import.meta.env.VITE_PHOTO_STORAGE === 'cloudinary'
-const privatePhotosEnabled = cloudinaryEnabled || import.meta.env.VITE_PRIVATE_PHOTOS_ENABLED === 'true'
-
 export async function submitResidentReport(id: string, userId: string, report: NewReport, source: 'GPS' | 'MANUAL', uploads: Map<string, string>) {
   const { data: session, error: sessionError } = await supabase.auth.getSession()
   if (sessionError || session.session?.user.id !== userId) {
     throw new Error('Your resident session has changed. Sign in again before submitting.')
   }
-  if (cloudinaryEnabled) {
+  if (report.photos.length) {
     const token = session.session.access_token
     const photoIds: string[] = []
     for (const preview of report.photos) {
@@ -32,22 +29,10 @@ export async function submitResidentReport(id: string, userId: string, report: N
     const { photos, ...details } = report
     return submitEvidenceReport(token, { ...details, id, lat, lng, source }, photoIds)
   }
-  const paths: string[] = []
-  for (const preview of report.photos) {
-    let path = uploads.get(preview)
-    if (!path) {
-      const blob = await (await fetch(preview)).blob()
-      if (!blob.size || blob.size >= MAX_REPORT_PHOTO_BYTES) throw new Error('Choose a photo under 4 MB.')
-      path = `${userId}/${id}/${crypto.randomUUID()}`
-      const { error } = await supabase.storage.from('incident-evidence').upload(path, blob, { contentType: blob.type })
-      if (error) throw new Error(`Photo upload failed: ${error.message}`)
-      uploads.set(preview, path)
-    }
-    paths.push(path)
-  }
+
   const [lat, lng] = toLatLng(report)
   const { photos, ...details } = report
-  const { data, error } = await supabase.rpc('submit_resident_report', { d: { ...details, id, lat, lng, source, paths } })
+  const { data, error } = await supabase.rpc('submit_resident_report', { d: { ...details, id, lat, lng, source, paths: [] } })
   if (error) throw new Error(`Report submission failed (${error.code || 'connection'}): ${error.message}`)
   if (typeof data !== 'string' || !data.trim()) throw new Error('Supabase did not return a report reference. Retry this submission.')
   return { id, code: data }
@@ -57,7 +42,7 @@ export async function loadResidentReports(reporter: Incident['reporter']): Promi
   const { data, error } = await supabase.rpc('my_resident_reports')
   if (error) throw new Error(error.message)
   let token: string | undefined
-  if (privatePhotosEnabled) {
+  if (data?.length) {
     try {
       const { data: session, error: sessionError } = await supabase.auth.getSession()
       if (!sessionError) token = session.session?.access_token
@@ -117,7 +102,7 @@ type ReportFeedRow = Omit<Incident, 'createdAt' | 'updatedAt' | 'assignedAt' | '
 async function mapReports(data: ReportFeedRow[], client: typeof supabase, reporter?: Incident['reporter'], token?: string): Promise<Incident[]> {
   let evidenceLinks = new Map<string, string[]>()
   let photoLoadError: string | undefined
-  if (privatePhotosEnabled) {
+  if (data?.length) {
     if (!token?.trim()) {
       photoLoadError = 'Private photos could not be loaded because your session is unavailable. Sign in again, then refresh reports to retry.'
     } else {

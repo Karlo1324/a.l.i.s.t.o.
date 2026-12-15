@@ -27,20 +27,20 @@ export function LoginPage({ children, onBack, backLabel = 'Back', actions }: {
         {actions && <div className="pointer-events-auto">{actions}</div>}
       </header>
       <div className="flex flex-1 flex-col @4xl/sign-in:grid @4xl/sign-in:grid-cols-2">
-        <aside className="relative hidden min-h-[32rem] overflow-hidden bg-gradient-to-br from-slate-100 via-blue-100 to-slate-200 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 @4xl/sign-in:flex @4xl/sign-in:items-end">
+        <aside className="relative hidden min-h-[32rem] overflow-hidden bg-[#101010] @4xl/sign-in:flex @4xl/sign-in:items-end">
           <div className="absolute inset-0" aria-hidden="true">
             <Suspense fallback={null}><IncidentLoop dark={dark} onReady={revealScene} /></Suspense>
-            <div className={`pointer-events-none absolute inset-0 grid place-items-center bg-linear-to-br from-slate-100 via-blue-100 to-slate-200 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 motion-safe:transition-opacity motion-safe:duration-300 ${sceneReady ? 'opacity-0' : 'opacity-100'}`}>
+            <div className={`pointer-events-none absolute inset-0 grid place-items-center bg-gradient-to-br from-neutral-800 via-neutral-900 to-black motion-safe:transition-opacity motion-safe:duration-300 ${sceneReady ? 'opacity-0' : 'opacity-100'}`}>
               {!sceneReady && <div className="mb-16 grid w-3/5 max-w-sm grid-cols-3 gap-3 rounded-2xl border border-blue-200/80 bg-white/40 p-4 dark:border-sky-900/60 dark:bg-slate-950/30 motion-safe:animate-pulse">
                 {Array.from({ length: 9 }, (_, i) => <div key={i} className="aspect-[1.45] rounded-lg bg-blue-200/70 dark:bg-blue-800/40" />)}
               </div>}
             </div>
           </div>
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-100 via-transparent to-transparent dark:from-slate-950" />
-          <div className="relative p-8 text-slate-900 dark:text-white xl:p-12">
-            <p className="text-xs font-bold tracking-widest text-blue-800 dark:text-sky-300">A.L.I.S.T.O.</p>
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/10 to-transparent" />
+          <div className="relative p-8 text-white xl:p-12">
+            <p className="text-xs font-bold tracking-widest text-neutral-300">A.L.I.S.T.O.</p>
             <p className="mt-3 max-w-lg text-3xl font-bold tracking-tight">From incident report to coordinated response.</p>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-700 dark:text-slate-300">Pinpoint local incidents and give residents, officials, and responders a shared view of what’s happening.</p>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-neutral-300">Pinpoint local incidents and give residents, officials, and responders a shared view of what’s happening.</p>
           </div>
         </aside>
         <div className="grid flex-1 grid-rows-[minmax(1rem,1fr)_auto_minmax(2rem,1fr)] justify-items-center overflow-clip px-4 sm:px-8 @4xl/sign-in:grid-rows-[minmax(5rem,1fr)_auto_minmax(5rem,1fr)]">

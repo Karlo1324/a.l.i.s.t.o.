@@ -44,7 +44,7 @@ interface Store {
   signedIn: boolean
   theme: ThemeMode
   dark: boolean
-  setTheme: (m: ThemeMode, button: HTMLButtonElement) => void
+  setTheme: (m: ThemeMode, button?: HTMLButtonElement) => void
   incidents: Incident[]
   getIncident: (id: string) => Incident | undefined
   submitReport: (d: NewReport, saved?: { id: string; code: string }, reporter?: Incident['reporter']) => Incident
@@ -197,10 +197,10 @@ export function StoreProvider({ children, officialToken, previewMode = false }: 
     document.documentElement.classList.toggle('dark', dark)
   }, [dark])
 
-  const setTheme = useCallback((m: ThemeMode, button: HTMLButtonElement) => {
+  const setTheme = useCallback((m: ThemeMode, button?: HTMLButtonElement) => {
     localStorage.setItem('alisto-theme', m)
     const nextDark = m === 'dark' || (m === 'system' && systemDark)
-    if (nextDark === dark || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (nextDark === dark || !button || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setThemeState(m)
       return
     }

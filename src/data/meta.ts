@@ -1,9 +1,9 @@
 import {
-  Building,
+  Building2,
   Construction,
-  Mountain,
+  MountainSnow,
   TreePine,
-  WavesHorizontal,
+  Waves,
   Wrench,
   Zap,
   type LucideIcon,
@@ -15,11 +15,11 @@ export type Priority = 'critical' | 'high' | 'medium' | 'low'
 export type Role = 'resident' | 'official' | 'admin'
 
 export const CATEGORIES: Record<Category, { label: string; short: string; color: string; icon: LucideIcon; desc: string }> = {
-  flooding: { label: 'Flooding', short: 'Flood', color: '#2f7cf6', icon: WavesHorizontal, desc: 'Rising water, clogged drains, submerged roads' },
+  flooding: { label: 'Flooding', short: 'Flood', color: '#2f7cf6', icon: Waves, desc: 'Rising water, clogged drains, submerged roads' },
   road: { label: 'Road Damage', short: 'Road', color: '#ef8a2b', icon: Construction, desc: 'Potholes, cracks, sinkholes, washed-out lanes' },
-  building: { label: 'Building Damage', short: 'Building', color: '#b0683f', icon: Building, desc: 'Collapsed walls, roofs, structural cracks' },
+  building: { label: 'Building Damage', short: 'Building', color: '#b0683f', icon: Building2, desc: 'Collapsed walls, roofs, structural cracks' },
   tree: { label: 'Fallen Trees', short: 'Tree', color: '#2e9e5b', icon: TreePine, desc: 'Uprooted trees or branches blocking the way' },
-  landslide: { label: 'Landslides', short: 'Landslide', color: '#8a6a4c', icon: Mountain, desc: 'Soil erosion, rockfall, slope failure' },
+  landslide: { label: 'Landslides', short: 'Landslide', color: '#8a6a4c', icon: MountainSnow, desc: 'Soil erosion, rockfall, slope failure' },
   electrical: { label: 'Electrical Hazards', short: 'Electrical', color: '#d9a40b', icon: Zap, desc: 'Downed lines, sparking posts, exposed wiring' },
   other: { label: 'Other Infrastructure', short: 'Other', color: '#6b7a99', icon: Wrench, desc: 'Drainage, bridges, streetlights, facilities' },
 }

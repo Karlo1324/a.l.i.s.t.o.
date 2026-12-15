@@ -110,15 +110,16 @@ test('links batch at 100 and accept only relative backend ticket view links', as
 })
 
 function reports(enabled, fetch, rows = [], options = {}) {
-  const calls = { sessions: 0, uploads: 0, rpcs: [], signed: 0 }
+  const calls = { sessions: 0, uploads: 0, rpcs: [], rpcArgs: [], signed: 0 }
   const client = {
     auth: { getSession: async () => {
       calls.sessions++
       if (options.getSession) return options.getSession()
       return { data: { session: { user: { id: 'resident' }, access_token: 'resident-jwt' } } }
     } },
-    rpc: async (name) => {
+    rpc: async (name, args) => {
       calls.rpcs.push(name)
+      calls.rpcArgs.push(args)
       return { data: name === 'submit_resident_report' ? 'LEGACY' : rows }
     },
     storage: { from: () => ({
@@ -133,13 +134,13 @@ function reports(enabled, fetch, rows = [], options = {}) {
       getSession: () => { throw new Error('Official getSession must not be used') },
     } }) },
   }, { fetch }, {
-    VITE_PHOTO_STORAGE: enabled ? 'cloudinary' : undefined,
+    VITE_PHOTO_STORAGE: options.storageFlag ?? (enabled ? 'cloudinary' : undefined),
     VITE_PRIVATE_PHOTOS_ENABLED: options.readFlag,
   })
   return { module, calls }
 }
 
-test('flagged submission reuses cached UUIDs and same session token; no-photo submissions use API', async () => {
+test('photo submission reuses cached UUIDs and the same session token', async () => {
   const requests = []
   const { module, calls } = reports(true, async (url, options) => {
     if (url === 'blob:preview') return new Response(small)
@@ -148,6 +149,7 @@ test('flagged submission reuses cached UUIDs and same session token; no-photo su
     if (url.includes('action=upload')) return json({ id: photoId })
     const body = JSON.parse(options.body)
     assert.equal(body.report.photos, undefined)
+    assert.deepEqual(body.photoIds, [photoId])
     assert.equal(body.report.lat, 1)
     assert.equal(body.report.source, 'GPS')
     return json({ id, code: 'NEW' })
@@ -156,22 +158,58 @@ test('flagged submission reuses cached UUIDs and same session token; no-photo su
   const report = { photos: ['blob:preview'], description: 'Details' }
   await module.submitResidentReport(id, 'resident', report, 'GPS', uploads)
   await module.submitResidentReport(id, 'resident', report, 'GPS', uploads)
-  await module.submitResidentReport(id, 'resident', { photos: [] }, 'GPS', uploads)
+
   assert.equal(uploads.get('blob:preview'), photoId)
   assert.equal(requests.filter(url => url.includes('action=upload')).length, 1)
-  assert.equal(requests.filter(url => url.includes('action=submit')).length, 3)
-  assert.equal(calls.sessions, 3)
+  assert.equal(requests.filter(url => url.includes('action=submit')).length, 2)
+  assert.equal(calls.sessions, 2)
   assert.equal(calls.uploads, 0)
   assert.deepEqual(calls.rpcs, [])
 })
 
-test('API errors never fall back; default flag preserves legacy submission', async () => {
-  const failed = reports(true, async () => json({ message: 'Unavailable' }, 503))
-  await assert.rejects(failed.module.submitResidentReport(id, 'resident', { photos: [] }, 'GPS', new Map()), /Unavailable/)
-  assert.deepEqual(failed.calls.rpcs, [])
-  const legacy = reports(false, async () => { throw new Error('Unexpected API request') })
-  assert.equal((await legacy.module.submitResidentReport(id, 'resident', { photos: [] }, 'GPS', new Map())).code, 'LEGACY')
-  assert.deepEqual(legacy.calls.rpcs, ['submit_resident_report'])
+test('no-photo submissions directly use RPC regardless of previous environment flags', async () => {
+  for (const storageFlag of [undefined, 'supabase', 'cloudinary']) {
+    for (const readFlag of [undefined, 'false', 'true', 'TRUE']) {
+      let requests = 0
+      const { module, calls } = reports(false, async () => {
+        requests++
+        throw new Error('Unexpected fetch')
+      }, [], { storageFlag, readFlag })
+      const result = await module.submitResidentReport(id, 'resident',
+        { photos: [], description: 'Details' }, 'MANUAL', new Map([['blob:old', photoId]]))
+      assert.equal(result.id, id)
+      assert.equal(result.code, 'LEGACY')
+      assert.deepEqual(calls.rpcs, ['submit_resident_report'])
+      assert.deepEqual(JSON.parse(JSON.stringify(calls.rpcArgs)), [
+        { d: { id, description: 'Details', lat: 1, lng: 2, source: 'MANUAL', paths: [] } },
+      ])
+      assert.equal(calls.sessions, 1)
+      assert.equal(calls.uploads, 0)
+      assert.equal(requests, 0)
+    }
+  }
+})
+
+test('photo upload and submit API errors never fall back to Supabase storage or RPC', async () => {
+  for (const storageFlag of [undefined, 'supabase', 'cloudinary']) {
+    for (const action of ['upload', 'submit']) {
+      const requests = []
+      const { module, calls } = reports(false, async url => {
+        if (url === 'blob:preview') return new Response(small)
+        requests.push(url)
+        if (url.includes(`action=${action}`)) return json({ message: 'Unavailable' }, 503)
+        assert.equal(url, `/api/evidence?action=upload&reportId=${id}`)
+        return json({ id: photoId })
+      }, [], { storageFlag, readFlag: 'false' })
+      await assert.rejects(module.submitResidentReport(id, 'resident',
+        { photos: ['blob:preview'] }, 'GPS', new Map()), /Unavailable/)
+      assert.deepEqual(requests, action === 'upload'
+        ? [`/api/evidence?action=upload&reportId=${id}`]
+        : [`/api/evidence?action=upload&reportId=${id}`, '/api/evidence?action=submit'])
+      assert.equal(calls.uploads, 0)
+      assert.deepEqual(calls.rpcs, [])
+    }
+  }
 })
 
 test('feeds retain legacy links and metadata, use explicit resident/official JWTs and existing RPCs', async () => {
@@ -198,9 +236,10 @@ test('feeds retain legacy links and metadata, use explicit resident/official JWT
     assert.equal(mapped.assignedAt, null)
     assert.equal(mapped.photoLoadError, undefined)
   }
-  const legacy = reports(false, async () => { throw new Error('Unexpected API request') }, [row])
+  const legacy = reports(false, async () => json({ photos: [] }), [row])
   assert.deepEqual(Array.from((await legacy.module.loadResidentReports(row.reporter))[0].photos), ['legacy-signed'])
-  assert.equal(legacy.calls.sessions, 0)
+  assert.equal(legacy.calls.sessions, 1)
+  assert.equal(legacy.calls.signed, 1)
 })
 
 const feedRows = [
@@ -246,44 +285,73 @@ test('photo-read session failures become warnings, not feed errors or anonymous 
   ]) {
     let requests = 0
     const { module } = reports(false, async () => { requests++; throw new Error('Unexpected fetch') },
-      feedRows, { readFlag: 'true', getSession })
+      feedRows, { readFlag: 'false', getSession })
     assertPhotoWarnings(await module.loadResidentReports({ name: 'Resident' }), true)
     assert.equal(requests, 0)
   }
 })
 
-test('independent read flag retains private reads while uploads and submission use Supabase', async () => {
-  const tokens = []
-  const { module, calls } = reports(false, async (url, options) => {
-    if (url === 'blob:preview') return new Response(small)
-    assert.equal(url, '/api/evidence?action=links')
-    tokens.push(options.headers.Authorization)
-    return json({ photos: [{ id: photoId, reportId: id, url: ticketUrl }] })
-  }, feedRows, { readFlag: 'true' })
-  for (const rows of [await module.loadResidentReports({ name: 'Resident' }), await module.loadOfficialReports('official-jwt')]) {
-    assert.deepEqual(Array.from(rows[0].photos), ['legacy-signed', ticketUrl])
-    assert.ok(rows.every(row => row.photoLoadError === undefined))
+test('photos always upload and submit through the evidence API regardless of previous flags', async () => {
+  for (const storageFlag of [undefined, 'supabase', 'cloudinary']) {
+    for (const readFlag of [undefined, 'false', 'true', 'TRUE']) {
+      const requests = []
+      const { module, calls } = reports(false, async (url, options) => {
+        if (url === 'blob:preview') return new Response(small)
+        requests.push(url)
+        assert.equal(options.headers.Authorization, 'Bearer resident-jwt')
+        if (url.includes('action=upload')) return json({ id: photoId })
+        const body = JSON.parse(options.body)
+        assert.deepEqual(body.photoIds, [photoId])
+        assert.equal(body.report.photos, undefined)
+        return json({ id, code: 'NEW' })
+      }, [], { storageFlag, readFlag })
+      const uploads = new Map([['blob:preview', `resident/${id}/${photoId}`]])
+      const result = await module.submitResidentReport(id, 'resident', { photos: ['blob:preview'] }, 'GPS', uploads)
+      assert.equal(result.code, 'NEW')
+      assert.equal(uploads.get('blob:preview'), photoId)
+      assert.deepEqual(requests, [`/api/evidence?action=upload&reportId=${id}`, '/api/evidence?action=submit'])
+      assert.equal(calls.uploads, 0)
+      assert.deepEqual(calls.rpcs, [])
+    }
   }
-  const uploads = new Map()
-  const result = await module.submitResidentReport(id, 'resident', { photos: ['blob:preview'] }, 'GPS', uploads)
-  assert.equal(result.code, 'LEGACY')
-  assert.equal(calls.uploads, 1)
-  assert.equal(uploads.get('blob:preview'), `resident/${id}/${photoId}`)
-  assert.deepEqual(tokens, ['Bearer resident-jwt', 'Bearer official-jwt'])
-  assert.deepEqual(calls.rpcs, ['my_resident_reports', 'official_reports', 'submit_resident_report'])
 })
 
-test('private reads are off by default and require the exact true read flag', async () => {
-  for (const readFlag of [undefined, 'false', 'TRUE']) {
-    let requests = 0
-    const { module, calls } = reports(false, async () => { requests++; throw new Error('Unexpected fetch') }, feedRows, { readFlag })
-    const rows = await module.loadResidentReports({ name: 'Resident' })
-    assert.equal(rows.length, 2)
-    assert.deepEqual(Array.from(rows[0].photos), ['legacy-signed'])
-    assert.ok(rows.every(row => row.photoLoadError === undefined))
-    assert.equal(calls.sessions, 0)
-    assert.equal(requests, 0)
+test('nonempty feeds always read private photos and retain legacy signed URLs regardless of flags', async () => {
+  for (const storageFlag of [undefined, 'supabase', 'cloudinary']) {
+    for (const readFlag of [undefined, 'false', 'true', 'TRUE']) {
+      const tokens = []
+      const { module, calls } = reports(false, async (url, options) => {
+        assert.equal(url, '/api/evidence?action=links')
+        assert.deepEqual(JSON.parse(options.body).reportIds, [id, photoId])
+        tokens.push(options.headers.Authorization)
+        return json({ photos: [{ id: photoId, reportId: photoId, url: ticketUrl }] })
+      }, feedRows, { storageFlag, readFlag })
+      for (const rows of [await module.loadResidentReports({ name: 'Resident' }), await module.loadOfficialReports('official-jwt')]) {
+        assert.equal(rows.length, 2)
+        assert.deepEqual(Array.from(rows[0].photos), ['legacy-signed'])
+        assert.deepEqual(Array.from(rows[1].photos), [ticketUrl])
+        assert.ok(rows.every(row => row.photoLoadError === undefined))
+      }
+      assert.deepEqual(tokens, ['Bearer resident-jwt', 'Bearer official-jwt'])
+      assert.equal(calls.sessions, 1)
+      assert.equal(calls.signed, 2)
+      assert.deepEqual(calls.rpcs, ['my_resident_reports', 'official_reports'])
+    }
   }
+})
+
+test('empty feeds skip private photo requests and resident session lookup', async () => {
+  let requests = 0
+  const { module, calls } = reports(true, async () => {
+    requests++
+    throw new Error('Unexpected fetch')
+  })
+  assert.equal((await module.loadResidentReports({ name: 'Resident' })).length, 0)
+  assert.equal((await module.loadOfficialReports('official-jwt')).length, 0)
+  assert.deepEqual(calls.rpcs, ['my_resident_reports', 'official_reports'])
+  assert.equal(calls.sessions, 0)
+  assert.equal(calls.signed, 0)
+  assert.equal(requests, 0)
 })
 
 test('photo displays expose per-report warnings as accessible status text', () => {

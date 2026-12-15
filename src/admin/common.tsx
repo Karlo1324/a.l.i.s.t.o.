@@ -188,10 +188,10 @@ export function Drawer({ open, onClose, children, width = 480, title }: { open: 
   }, [open, onClose])
   if (!open) return null
   return createPortal(
-    <div className="fixed inset-0 z-[90]">
-      <div className="absolute inset-0 animate-fade-in bg-[#060d1f]/25 backdrop-blur-[2px]" onClick={onClose} />
-      <aside className="absolute top-2 right-2 bottom-2 flex animate-slide-in flex-col overflow-hidden rounded-[26px] bg-surface shadow-pop" style={{ width: `min(${width}px, calc(100vw - 16px))` }}>
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+    <div className="ops-drawer-root fixed inset-0 z-[90]">
+      <div className="ops-drawer-backdrop absolute inset-0 animate-fade-in bg-[#060d1f]/25 backdrop-blur-[2px]" onClick={onClose} />
+      <aside className="ops-drawer-panel absolute top-2 right-2 bottom-2 flex animate-slide-in flex-col overflow-hidden rounded-[26px] bg-surface shadow-pop" style={{ width: `min(${width}px, calc(100vw - 16px))` }}>
+        <div className="ops-drawer-header flex items-center justify-between border-b border-line px-5 py-3.5">
           <div className="min-w-0 flex-1 truncate text-[15px] font-semibold">{title}</div>
           <IconButton icon={X} label="Close" size={32} onClick={onClose} className="bg-surface-2" />
         </div>

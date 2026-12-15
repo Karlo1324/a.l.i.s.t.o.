@@ -2,6 +2,7 @@ import {useState,useRef,useContext,useEffect} from 'react'
 import {Alert,BackHandler,Image,Linking,Pressable,ScrollView,Text,View,Switch} from 'react-native'
 import {useSQLiteContext} from 'expo-sqlite'
 import * as Picker from 'expo-image-picker'
+import {requireNativeModule} from 'expo-modules-core'
 import * as Location from 'expo-location'
 import {storeSubmission,type Draft,type Submission} from './drafts'
 import {send,type Session} from './backend'
@@ -47,10 +48,10 @@ export function ReportForm({account,current,onSaved,initial,setBusy,onCancel,onT
  try{await task()}catch(e){Alert.alert('Report',e instanceof Error?e.message:'Please retry.')}finally{lock.current=false;work(false);setBusy(false)}
  }
  async function attach(){
- const result=await Picker.launchImageLibraryAsync({mediaTypes:['images'],base64:true,quality:.5})
+ const result=await Picker.launchImageLibraryAsync({mediaTypes:['images'],quality:1})
  if(result.canceled)return
- const data=result.assets[0]?.base64
- if(!data||data.length*3/4>=5000000)throw Error('Please choose a smaller photo. The compressed file must be under 5 MB.')
+ const processor=requireNativeModule<{prepareReportPhoto(uri:string):Promise<string>}>('ResidentSession')
+ const data=await processor.prepareReportPhoto(result.assets[0].uri)
  setPhotos([...photos,'data:image/jpeg;base64,'+data])
  }
  async function submit(){
@@ -91,7 +92,7 @@ export function ReportForm({account,current,onSaved,initial,setBusy,onCancel,onT
  <Field label={'Description · '+description.length+'/500'} placeholder="What do you see? How big is the area? Is it getting worse? (English or Filipino)" value={description} onChangeText={describe} multiline maxLength={500}/>
  <Label muted>Use at least 10 characters.</Label><Card><Label>Is anyone in immediate danger?</Label><Switch value={danger} onValueChange={threat}/>
  <Field label="People affected" keyboardType="number-pad" maxLength={7} value={affected} onChangeText={v=>affect(v.replace(/[^0-9]/g,''))}/><View style={{flexDirection:'row',gap:8}}><Button secondary label="−" onPress={()=>affect(String(Math.max(0,Number(affected)-5)))}/><Button secondary label="+" onPress={()=>affect(String(Math.min(9999999,Number(affected)+5)))}/></View></Card></>}
- {step===2&&<><Label large>Add photos</Label><Label muted>Add up to six photos. Larger photos are compressed to under 5 MB each.</Label>
+ {step===2&&<><Label large>Add photos</Label><Label muted>Add up to six photos. Larger photos are compressed to under 4 MB each.</Label>
  <View style={{flexDirection:'row',flexWrap:'wrap',gap:'2%'}}>{photos.map((uri,i)=><View key={i} style={{width:'32%',aspectRatio:1,borderRadius:18,overflow:'hidden'}}><Image source={{uri}} style={{width:'100%',height:'100%'}}/>{!i&&<Text style={{position:'absolute',bottom:5,left:5,backgroundColor:'#0009',color:'white'}}> Cover </Text>}<Pressable accessibilityLabel="Remove photo" onPress={()=>setPhotos(photos.filter((_,j)=>j!==i))} style={{position:'absolute',right:4,top:4,backgroundColor:'#0009',borderRadius:12,paddingHorizontal:7}}><Text style={{color:'white'}}>×</Text></Pressable></View>)}
  {photos.length<6&&Array.from({length:Math.max(1,3-photos.length)},(_,i)=><Pressable key={'add'+i} disabled={working} onPress={()=>run(attach)} style={{width:'32%',aspectRatio:1,borderStyle:'dashed',borderWidth:1,borderColor:c.muted,borderRadius:18,alignItems:'center',justifyContent:'center'}}><Icon source={icons.Plus} color={c.muted}/><Text style={{color:c.muted}}>Add photo</Text></Pressable>)}</View></>}
  {step===3&&<><Field label="Street or landmark" value={landmark} onChangeText={place}/><Field label="Latitude, longitude" value={coords} onChangeText={v=>{locate(v);gpsTo(false)}}/>

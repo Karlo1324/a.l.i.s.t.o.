@@ -22,6 +22,7 @@ export interface MapMarker {
 interface Props {
   markers?: MapMarker[]
   selectedId?: string | null
+  renderIncidentCard?: (id: string) => ReactNode
   onSelect?: (id: string) => void
   heatmap?: boolean
   clusters?: boolean
@@ -69,7 +70,7 @@ function MapController({ focus, onPick, onReady, onZoom }: Pick<Props, 'focus' |
   return null
 }
 
-function IncidentMarkers({ markers, clusters, selectedId, onSelect, zoom }: Pick<Props, 'markers' | 'clusters' | 'selectedId' | 'onSelect'> & { zoom: number }) {
+function IncidentMarkers({ markers, clusters, selectedId, onSelect, renderIncidentCard, zoom }: Pick<Props, 'markers' | 'clusters' | 'selectedId' | 'onSelect' | 'renderIncidentCard'> & { zoom: number }) {
   const map = useMap()
   const groups = useMemo(() => {
     const result: { items: MapMarker[]; x: number; y: number }[] = []
@@ -99,13 +100,13 @@ function IncidentMarkers({ markers, clusters, selectedId, onSelect, zoom }: Pick
       bubblingMouseEvents={false}
       pathOptions={{ color: selectedId === marker.id ? '#0b1e45' : '#fff', weight: selectedId === marker.id ? 4 : 2, fillColor: color, fillOpacity: marker.dim ? 0.35 : 0.95, className: marker.pulse ? 'alisto-map-urgent' : '' }}
       eventHandlers={{ click: () => onSelect?.(marker.id) }}>
-      <Tooltip>{CATEGORIES[marker.category].label}{marker.status ? ` · ${STATUSES[marker.status].label}` : ''}</Tooltip>
+      {renderIncidentCard ? <Tooltip interactive direction="top" offset={[0, 0]} className="alisto-map-incident-tooltip">{renderIncidentCard(marker.id)}</Tooltip> : <Tooltip>{CATEGORIES[marker.category].label}{marker.status ? ` · ${STATUSES[marker.status].label}` : ''}</Tooltip>}
     </CircleMarker>
   })}</>
 }
 
 /** Shared geographic map. */
-export function MapView({ markers = [], selectedId, onSelect, heatmap, clusters, hazard, landmarks,
+export function MapView({ markers = [], selectedId, renderIncidentCard, onSelect, heatmap, clusters, hazard, landmarks,
   responders, onSelectResponder, highlightResponder, user, pin, onPick, focus,
   interactive = true, autoLocate, followLocation = false, controls = true, controlsClassName, initialZoom = 1,
   className, children, routeTo }: Props) {
@@ -137,7 +138,7 @@ export function MapView({ markers = [], selectedId, onSelect, heatmap, clusters,
           eventHandlers={{ tileerror: () => setTileError(true) }} />
         <MapController focus={focus} onPick={interactive ? onPick : undefined} onReady={setMap} onZoom={setZoom} />
         {heatmap && markers.map((marker) => <Circle key={marker.id} center={toLatLng(marker)} radius={marker.status === 'resolved' ? 45 : 90}
-          interactive={false} pathOptions={{ stroke: false, fillColor: '#ef482b', fillOpacity: 0.12 }} />)}
+          interactive={false} pathOptions={{ stroke: false, fillColor: '#ef482b', fillOpacity: 0.22, className: 'alisto-map-heat' }} />)}
         {routeTo && <Polyline positions={[toLatLng(routeTo.from), toLatLng(routeTo.to)]}
           interactive={false} pathOptions={{ color: '#1f4fd1', weight: 4, dashArray: '8 8' }} />}
         {landmarks && LANDMARKS.map((landmark) => <CircleMarker key={landmark.id} center={toLatLng(landmark)} radius={7}
@@ -150,7 +151,7 @@ export function MapView({ markers = [], selectedId, onSelect, heatmap, clusters,
           eventHandlers={{ click: () => onSelectResponder?.(responder.id) }}>
           <Tooltip>{responder.name} · {responder.team}</Tooltip>
         </CircleMarker>)}
-        <IncidentMarkers markers={markers} selectedId={selectedId} onSelect={onSelect} clusters={clusters} zoom={zoom} />
+        <IncidentMarkers markers={markers} selectedId={selectedId} onSelect={onSelect} renderIncidentCard={renderIncidentCard} clusters={clusters} zoom={zoom} />
         {location && <Circle center={toLatLng(location)} radius={location.accuracy} interactive={false}
           pathOptions={{ color: '#3b82f6', weight: 1, fillColor: '#3b82f6', fillOpacity: 0.1 }} />}
         {userPoint && <CircleMarker center={toLatLng(userPoint)} radius={7}

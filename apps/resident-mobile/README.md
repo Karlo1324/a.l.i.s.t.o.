@@ -11,7 +11,10 @@ This directory contains the Expo React Native app. To use the browser app or pre
    ```dotenv
    EXPO_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
    EXPO_PUBLIC_SUPABASE_ANON_KEY=YOUR_PUBLIC_CLIENT_KEY
+   EXPO_PUBLIC_ALISTO_API_ORIGIN=https://YOUR_DEPLOYED_ALISTO_HOST
    ```
+
+   Set `EXPO_PUBLIC_ALISTO_API_ORIGIN` to the HTTPS origin of the deployed A.L.I.S.T.O. API (no path). New report photos always use `/api/evidence` and are stored privately in Cloudinary; there is no Supabase Storage upload fallback. The backend must use the same Supabase project and have Cloudinary credentials and the private-evidence migrations configured. Missing API configuration blocks photo submissions rather than uploading to another storage provider. Photo-free reports still use Supabase RPC directly. Existing Supabase photos remain readable.
 
 4. Type-check, build, and launch the app.
 
@@ -24,7 +27,7 @@ This directory contains the Expo React Native app. To use the browser app or pre
 
 ## Build a shareable APK
 
-From this directory, review the Supabase URL and public key under `build.preview.env` in [eas.json](eas.json). That profile supplies the backend configuration for the cloud build. Sign in to an Expo account with project access, then run:
+From this directory, review the Supabase URL and public key under `build.preview.env` in [eas.json](eas.json). Also supply `EXPO_PUBLIC_ALISTO_API_ORIGIN` in the EAS build environment. The profile and EAS environment supply the backend configuration for the cloud build; rebuild the APK after changing them. Sign in to an Expo account with project access, then run:
 
 ```sh
 npx eas-cli@latest login

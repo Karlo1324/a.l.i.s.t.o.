@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, ChevronLeft, ChevronRight, Flame, Layers, Phone, Tent, TrendingUp, Truck, WavesHorizontal, X } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Flame, Layers, Phone, TrendingUp, Truck, X } from 'lucide-react'
 import { MapView } from '../components/Map'
 import { IncidentDensity3D } from '../components/IncidentDensity3D'
 import { Avatar, Button, CategoryIcon, PriorityPill, StatusPill } from '../components/ui'
@@ -10,6 +10,7 @@ import { useStore } from '../store'
 import { useAdmin } from './common'
 
 import { createMockIncidents, MOCK_PLACES, type MockPlace } from '../data/mock'
+import './operations.css'
 
 export function Monitoring() {
   const ctx = useAdmin()
@@ -18,7 +19,7 @@ export function Monitoring() {
   const [place, setPlace] = useState<MockPlace>('Barangay Binaton')
   const examples = useMemo(() => createMockIncidents(place), [place])
   const incidents = sample ? examples : liveIncidents
-  const [panel, setPanel] = useState(true)
+  const [panel, setPanel] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 900px)').matches)
   const [win, setWin] = useState<'24h' | '7d' | '30d'>('7d')
   const [cats, setCats] = useState<Category[]>([])
   const [scope, setScope] = useState<'active' | 'all'>('active')
@@ -54,62 +55,28 @@ export function Monitoring() {
   const inc = incidents.find((i) => i.id === sel)
   const resp = RESPONDERS.find((r) => r.id === selR)
   const critical = list.filter((i) => i.priority === 'critical' || i.danger).length
+  const deployed = RESPONDERS.filter((r) => r.status === 'on-task').length
 
   return (
-    <div className="relative h-full">
-      <MapView
-        key={sample ? place : 'workspace'}
-        autoLocate={!sample}
-        className="absolute inset-0"
-        markers={list.map((i) => ({ id: i.id, x: i.x, y: i.y, category: i.category, status: i.status, pulse: i.danger && ['pending', 'review'].includes(i.status) }))}
-        selectedId={sel}
-        onSelect={(id) => (setSel(id), setSelR(null))}
-        onSelectResponder={(id) => (setSelR(id), setSel(null))}
-        highlightResponder={selR}
-        clusters={L.clusters}
-        heatmap={L.heat}
-        hazard={L.hazard}
-        landmarks={L.facilities}
-        responders={L.responders ? RESPONDERS.filter((r) => r.status !== 'off-duty') : undefined}
-        focus={focus ?? (sample ? MOCK_PLACES[place] : null)}
-        initialZoom={1}
-        controlsClassName="bottom-5 right-5"
-      >
-        {/* Top stats */}
-        {sample && <div className="absolute right-4 bottom-5 z-[2] h-40 w-56 overflow-hidden rounded-xl border border-line bg-surface/90 shadow-float backdrop-blur-sm">
-          <div className="border-b border-line px-3 py-2 text-xs font-semibold">Incident density · 3D</div>
-          <div className="h-[calc(100%-33px)]"><IncidentDensity3D incidents={list} /></div>
-        </div>}
-        <div className="pointer-events-none absolute top-4 right-4 left-4 flex justify-end">
-          <div className="glass-strong pointer-events-auto flex items-center gap-4 rounded-full py-2 pr-4 pl-3 text-[13px] shadow-float ring-1 ring-line">
-            <span className="flex items-center gap-2 font-semibold">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inset-0 animate-pulse-ring rounded-full bg-[#22a06b]" />
-                <span className="h-2 w-2 rounded-full bg-[#22a06b]" />
-              </span>
-              {sample ? 'Sample data' : 'Workspace'}
-            </span>
-            <span className="text-ink-2">
-              <b className="text-ink tabular">{list.length}</b> incidents
-            </span>
-            <span className="text-ink-2">
-              <b className="text-danger tabular">{critical}</b> critical
-            </span>
-            <span className="hidden text-ink-2 sm:inline">
-              <b className="text-ink tabular">{RESPONDERS.filter((r) => r.status === 'on-task').length}</b> teams deployed
-            </span>
+    <div className="monitoring-layout">
+      <aside id="monitoring-filters" className={cx('monitoring-rail', !panel && 'is-collapsed')} aria-label="Map operations" inert={!panel}>
+        <div className="monitoring-rail-header">
+          <div>
+            <p className="monitoring-kicker">A.L.I.S.T.O. / OPERATIONS</p>
+            <h1>Incident monitor</h1>
+            <p className="monitoring-subtitle">{sample ? 'Sample incident preview' : 'Workspace reports'} · {win === '24h' ? 'Last 24 hours' : win === '7d' ? 'Last 7 days' : 'Last 30 days'}</p>
           </div>
+          <button type="button" onClick={() => setPanel(false)} aria-label="Collapse operations panel" className="monitoring-icon-button"><ChevronLeft size={18} /></button>
         </div>
-
-        {/* Left panel */}
-          <div id="monitoring-filters" inert={!panel} className="transition-[translate,opacity] duration-200 ease-out inert:-translate-x-6 inert:opacity-0 absolute top-4 left-4 flex max-h-[calc(100%-2rem)] w-72 max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card">
-            <div className="flex items-center justify-between border-b border-line px-4 py-2">
-              <h1 className="text-base font-semibold tracking-tight">Map filters</h1>
-              <button onClick={() => setPanel(false)} aria-label="Collapse map filters" className="grid size-9 place-items-center rounded-md text-ink-2 hover:bg-surface-2">
-                <ChevronLeft size={16} />
-              </button>
-            </div>
-            <div className="space-y-4 overflow-y-auto p-4">
+        <div className="monitoring-rail-scroll">
+          <div className="monitoring-metrics" aria-label="Filtered incident summary">
+            <div><span>INCIDENTS</span><strong>{list.length}</strong></div>
+            <div><span>CRITICAL</span><strong>{critical}</strong></div>
+            <div><span>ON TASK</span><strong>{deployed}</strong></div>
+          </div>
+          <section className="monitoring-section">
+            <div className="monitoring-section-heading"><span>01 / VIEW SETTINGS</span><Layers size={15} /></div>
+            <div className="space-y-5 px-5 py-5">
               <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input type="checkbox" className="accent-accent" checked={sample} onChange={e => {
                   setSample(e.target.checked)
@@ -169,17 +136,17 @@ export function Monitoring() {
                     const C = CATEGORIES[k]
                     return (
                       <button key={k} aria-pressed={on} onClick={() => setCats(on ? cats.filter((x) => x !== k) : [...cats, k])} className={cx('flex items-center gap-2 rounded-sm border border-line px-2.5 py-1.5 text-xs font-medium transition', on ? 'bg-accent text-accent-ink' : 'bg-surface text-ink-2 hover:bg-surface-2')}>
-                        <C.icon size={12} style={on ? undefined : { color: C.color }} /> {C.short}
+                        <C.icon size={12} /> {C.short}
                       </button>
                     )
                   })}
                 </div>
               </details>
-              <div className="border-t border-line pt-3">
-                  <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
-                    <TrendingUp size={12} /> Hotspots
-                  </div>
-                  <div className="space-y-1">
+            </div>
+          </section>
+          <section className="monitoring-section monitoring-hotspots">
+            <div className="monitoring-section-heading"><span>02 / HOTSPOTS</span><TrendingUp size={15} /></div>
+            <div className="monitoring-hotspot-list">
                     {!hotspots.length && <p className="text-xs text-ink-2">None in the selected period.</p>}
                     {hotspots.map((h, i) => (
                       <button key={h.p} onClick={() => setFocus({ x: h.x, y: h.y, zoom: 2, key: Date.now() })} className="w-full rounded-[12px] p-2 text-left transition hover:bg-surface">
@@ -191,32 +158,61 @@ export function Monitoring() {
                           <span className="font-semibold tabular">{h.n}</span>
                         </div>
                         <div className="mt-1.5 ml-6 h-1.5 overflow-hidden rounded-full bg-surface-3">
-                          <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${(h.n / maxHot) * 100}%`, background: `linear-gradient(90deg, var(--warn), var(--danger))` }} />
+                          <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${(h.n / maxHot) * 100}%`, background: 'var(--ink)' }} />
                         </div>
                         {h.top && <div className="mt-1 ml-6 text-[11px] text-ink-3">Mostly {CATEGORIES[h.top].label.toLowerCase()}</div>}
                       </button>
                     ))}
-                  </div>
-                </div>
             </div>
-          </div>
-        {!panel && (
-          <button aria-expanded={false} aria-controls="monitoring-filters" onClick={() => setPanel(true)} className="absolute top-4 left-4 flex items-center gap-2 rounded-sm bg-surface px-4 py-2.5 text-[13px] font-semibold shadow-float ring-1 ring-line">
-            <Layers size={16} /> Layers & filters <ChevronRight size={14} />
-          </button>
-        )}
-
-        {/* Legend */}
-        <div className="glass-strong absolute right-20 bottom-5 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] px-3 py-2 text-[11px] font-medium text-ink-2 shadow-float ring-1 ring-line lg:flex">
-          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-[3px] bg-[#22a06b]" /> Unit available</span>
-          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-[3px] bg-[#3b6ef0]" /> Unit on task</span>
-          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-navy dark:bg-royal" /> Cluster</span>
-          {L.hazard && <span className="flex items-center gap-1"><span className="h-2.5 w-4 rounded-sm bg-accent/25" /> Flood zone</span>}
+          </section>
+          <section className="monitoring-section monitoring-reports">
+            <div className="monitoring-section-heading"><span>03 / RECENT REPORTS</span><span>{list.length}</span></div>
+            {list.length === 0 ? <p className="text-xs text-ink-2">No incidents match these filters.</p> : (
+              <div className="monitoring-report-list">
+                {[...list].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 6).map((i) => (
+                  <button type="button" key={i.id} className={cx('monitoring-report', sel === i.id && 'is-selected')} onClick={() => {
+                    setSel(i.id)
+                    setSelR(null)
+                    setFocus({ x: i.x, y: i.y, zoom: 2, key: Date.now() })
+                    setPanel(false)
+                  }}>
+                    <span className="monitoring-report-top"><span>{i.code}</span><span>{timeAgo(i.createdAt)}</span></span>
+                    <strong>{i.title}</strong>
+                    <span className="monitoring-report-bottom"><span>{CATEGORIES[i.category].label}</span><span>{i.status}</span></span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
-
+      </aside>
+      <div className="monitoring-map-area">
+        <MapView
+          key={sample ? place : 'workspace'}
+          autoLocate={!sample}
+          className="absolute inset-0"
+          markers={list.map((i) => ({ id: i.id, x: i.x, y: i.y, category: i.category, status: i.status, pulse: i.danger && ['pending', 'review'].includes(i.status) }))}
+          selectedId={sel}
+          onSelect={(id) => (setSel(id), setSelR(null))}
+          onSelectResponder={(id) => (setSelR(id), setSel(null))}
+          highlightResponder={selR}
+          clusters={L.clusters}
+          heatmap={L.heat}
+          hazard={L.hazard}
+          landmarks={L.facilities}
+          responders={L.responders ? RESPONDERS.filter((r) => r.status !== 'off-duty') : undefined}
+          focus={focus ?? (sample ? MOCK_PLACES[place] : null)}
+          initialZoom={1}
+          controlsClassName="bottom-12 right-4"
+        />
+        <div className="monitoring-map-top">
+          {!panel && <button type="button" aria-expanded={false} aria-controls="monitoring-filters" onClick={() => setPanel(true)} className="monitoring-open-rail"><Layers size={16} /> Operations <ChevronRight size={14} /></button>}
+          <div className="monitoring-map-label"><span className="monitoring-signal" /> {sample ? 'SAMPLE VIEW' : 'WORKSPACE MAP'} <span className="monitoring-map-count">{list.length} shown</span></div>
+        </div>
+        {(inc || resp) && <div className="monitoring-detail-wrap">
         {/* Detail card */}
         {inc && (
-          <div key={inc.id} className="glass-strong absolute top-16 right-4 w-[340px] max-w-[calc(100%-32px)] animate-pop overflow-hidden rounded-[24px] shadow-pop ring-1 ring-line">
+          <div key={inc.id} className="monitoring-detail animate-pop overflow-hidden">
             <div className="relative">
               {inc.photos[0] && <img src={inc.photos[0]} alt="" className="h-40 w-full object-cover" />}
               <button onClick={() => setSel(null)} aria-label="Close" className="glass-strong absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full">
@@ -249,7 +245,7 @@ export function Monitoring() {
           </div>
         )}
         {resp && (
-          <div key={resp.id} className="glass-strong absolute top-16 right-4 w-[320px] animate-pop rounded-[24px] p-4 shadow-pop ring-1 ring-line">
+          <div key={resp.id} className="monitoring-detail animate-pop p-4">
             <div className="flex items-center gap-3">
               <Avatar name={resp.name} size={46} />
               <div className="min-w-0 flex-1">
@@ -277,7 +273,22 @@ export function Monitoring() {
             </Button>
           </div>
         )}
-      </MapView>
+        </div>}
+        <div className="monitoring-map-bottom">
+          <div className="monitoring-map-summary">
+            <span className="monitoring-kicker">CURRENT VIEW</span>
+            <strong>{list.length} incidents <span>/ {critical} critical</span></strong>
+            <span className="monitoring-summary-note">{scope === 'all' ? 'Including resolved' : 'Active only'} · {cats.length ? `${cats.length} categories` : 'All categories'}</span>
+          </div>
+          <div className="monitoring-legend" aria-label="Map legend">
+            <span><i className="monitoring-legend-dot" /> Unit available</span>
+            <span><i className="monitoring-legend-dot monitoring-legend-task" /> Unit on task</span>
+            <span><i className="monitoring-legend-cluster" /> Cluster</span>
+            {L.hazard && <span>Flood layer unavailable</span>}
+          </div>
+          {sample && <div className="monitoring-density"><div>Incident density · 3D</div><div className="monitoring-density-view"><IncidentDensity3D incidents={list} /></div></div>}
+        </div>
+      </div>
     </div>
   )
 }

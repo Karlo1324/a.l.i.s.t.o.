@@ -82,10 +82,17 @@ export function CategoryIcon({ category, size = 40, rounded = 'xl', solid = fals
   const Icon = c.icon
   return (
     <span
-      className={cx('inline-flex shrink-0 items-center justify-center', rounded === 'full' ? 'rounded-full' : '')}
-      style={{ width: size, height: size, borderRadius: rounded === 'xl' ? size * 0.3 : undefined, background: solid ? c.color : tint(c.color, 15), color: solid ? '#fff' : c.color }}
+      className={cx('category-icon relative inline-flex shrink-0 items-center justify-center overflow-hidden border', rounded === 'full' ? 'rounded-full' : '')}
+      style={{
+        width: size, height: size, borderRadius: rounded === 'xl' ? size * 0.28 : undefined,
+        background: c.color,
+        borderColor: tint('#ffffff', 42),
+        color: '#fff',
+        boxShadow: `0 6px 14px ${tint(c.color, 32)}`,
+      }}
     >
-      <Icon size={size * 0.5} strokeWidth={2} />
+      <span className="category-icon-ring absolute inset-[16%] rounded-full border" style={{ borderColor: tint('#ffffff', 34) }} />
+      <Icon className="category-icon-glyph relative" size={size * 0.48} strokeWidth={2.25} />
     </span>
   )
 }
@@ -376,22 +383,23 @@ export function Modal({ open, onClose, title, subtitle, children, footer, width 
     return () => window.removeEventListener('keydown', fn)
   }, [open, onClose])
   if (!open) return null
+  const inWorkspace = Boolean(document.querySelector('.staff-workspace'))
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div className="absolute inset-0 animate-fade-in bg-[#060d1f]/35 backdrop-blur-[6px]" onClick={onClose} />
-      <div role="dialog" aria-modal="true" className="relative flex max-h-[90vh] w-full animate-pop flex-col overflow-hidden rounded-[26px] bg-surface shadow-pop" style={{ maxWidth: width }}>
+    <div className={cx('fixed inset-0 z-[100] flex items-center justify-center p-4', inWorkspace && 'ops-modal-root')}>
+      <div className="ops-modal-backdrop absolute inset-0 animate-fade-in bg-[#060d1f]/35 backdrop-blur-[6px]" onClick={onClose} />
+      <div role="dialog" aria-modal="true" className="ops-modal-panel relative flex max-h-[90vh] w-full animate-pop flex-col overflow-hidden rounded-[26px] bg-surface shadow-pop" style={{ maxWidth: width }}>
         {title && (
-          <div className="flex items-start gap-3 px-6 pt-6 pb-2">
+          <div className="ops-modal-header flex items-start gap-3 px-6 pt-6 pb-2">
             {icon}
             <div className="min-w-0 flex-1">
-              <h2 className="text-[19px] font-bold tracking-tight">{title}</h2>
+              <h2 className="ops-modal-title text-[19px] font-bold tracking-tight">{title}</h2>
               {subtitle && <p className="mt-1 text-sm text-ink-2">{subtitle}</p>}
             </div>
             <IconButton icon={X} label="Close" size={32} onClick={onClose} className="-mt-1 -mr-2 bg-surface-2" />
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">{children}</div>
-        {footer && <div className="flex items-center justify-end gap-2 border-t border-line bg-surface-2/50 px-6 py-4">{footer}</div>}
+        <div className="ops-modal-body min-h-0 flex-1 overflow-y-auto px-6 py-4">{children}</div>
+        {footer && <div className="ops-modal-footer flex items-center justify-end gap-2 border-t border-line bg-surface-2/50 px-6 py-4">{footer}</div>}
       </div>
     </div>,
     document.body,

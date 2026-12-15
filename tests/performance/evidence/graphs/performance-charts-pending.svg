@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="380" viewBox="0 0 1000 380" role="img" aria-labelledby="title desc">
+  <title id="title">A.L.I.S.T.O. performance charts pending</title>
+  <desc id="desc">No approved staging measurements are available for the response time, throughput, error rate, or before-and-after charts.</desc>
+  <rect width="1000" height="380" rx="22" fill="#f8fafc"/>
+  <g font-family="Arial, sans-serif" fill="#0f172a">
+    <text x="40" y="65" font-size="32" font-weight="bold">Performance charts pending</text>
+    <text x="40" y="98" font-size="18" fill="#475569">Staging performance tests have not been run.</text>
+    <g fill="white" stroke="#cbd5e1" stroke-width="2">
+      <rect x="40" y="135" width="450" height="85" rx="10"/><rect x="510" y="135" width="450" height="85" rx="10"/>
+      <rect x="40" y="238" width="450" height="85" rx="10"/><rect x="510" y="238" width="450" height="85" rx="10"/>
+    </g>
+    <g font-size="19" font-weight="bold">
+      <text x="58" y="169">Response time · bar chart</text><text x="528" y="169">Throughput · bar chart</text>
+      <text x="58" y="272">HTTP error rate · line graph</text><text x="528" y="272">Before/after p95 · horizontal bars</text>
+    </g>
+    <g font-size="16" fill="#475569">
+      <text x="58" y="197">No measured staging results</text><text x="528" y="197">No measured staging results</text>
+      <text x="58" y="300">No measured staging results</text><text x="528" y="300">No comparable retest results</text>
+      <text x="40" y="355">Local fixture results verify the script and are not application performance measurements.</text>
+    </g>
+  </g>
+</svg>

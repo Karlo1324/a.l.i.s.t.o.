@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="490" viewBox="0 0 900 490" role="img" aria-labelledby="title description">
+  <title id="title">A.L.I.S.T.O. planned test workload progression</title>
+  <desc id="description">Baseline: 1 staff reader. Expected load: 5 virtual users, made up of 4 staff readers and 1 resident writer. Controlled stress: read-only stages of 4, 7, and 10 staff readers. The stress bar shows the peak of 10 virtual users. These are planned workloads, not measured results.</desc>
+  <rect width="900" height="490" fill="#fff"/>
+  <g font-family="Arial, sans-serif" fill="#0f172a">
+    <text x="44" y="48" font-size="30" font-weight="bold">Planned test workload progression</text>
+    <text x="44" y="76" font-size="16" fill="#475569">A.L.I.S.T.O. Lab 10 · Task 4.2</text>
+    <path d="M115 122H855 M115 170H855 M115 218H855 M115 266H855 M115 314H855" stroke="#cbd5e1" stroke-dasharray="5 5" fill="none"/>
+    <path d="M115 106V362H855" stroke="#64748b" stroke-width="2" fill="none"/>
+    <g text-anchor="end" font-size="15" fill="#334155">
+      <text x="100" y="367">0</text><text x="100" y="319">2</text><text x="100" y="271">4</text>
+      <text x="100" y="223">6</text><text x="100" y="175">8</text><text x="100" y="127">10</text>
+    </g>
+    <text x="50" y="232" text-anchor="middle" transform="rotate(-90 50 232)" font-size="18">Virtual users (VUs)</text>
+    <path d="M175 362V346Q175 338 183 338H307Q315 338 315 346V362Z" fill="#64748b"/>
+    <path d="M415 362V250Q415 242 423 242H547Q555 242 555 250V362Z" fill="#2563eb"/>
+    <path d="M655 362V130Q655 122 663 122H787Q795 122 795 130V362Z" fill="#b45309"/>
+    <g text-anchor="middle">
+      <g font-size="21" font-weight="bold"><text x="245" y="325">1 VU</text><text x="485" y="229">5 VUs</text><text x="725" y="109">10 VUs (peak)</text></g>
+      <g font-size="18" font-weight="bold"><text x="245" y="391">Baseline</text><text x="485" y="391">Expected load</text><text x="725" y="391">Controlled stress</text></g>
+      <g font-size="15" fill="#334155"><text x="245" y="414">1 staff reader</text><text x="485" y="414">4 readers + 1 resident writer</text><text x="725" y="414">Read-only stages: 4 → 7 → 10</text></g>
+      <text x="485" y="460" font-size="16" fill="#475569">Separate test conditions · Planned workloads, not measured results</text>
+    </g>
+  </g>
+</svg>

@@ -17,8 +17,8 @@ export function IncidentDensity3D({ incidents }: { incidents: Incident[] }) {
     root.rotation.y = -0.45
     const light = new THREE.DirectionalLight(0xffffff, 2.2)
     light.position.set(4, 8, 5)
-    scene.add(light, new THREE.AmbientLight(0x7fa7ee, 1.6))
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), new THREE.MeshBasicMaterial({ color: 0x1f4fd1, transparent: true, opacity: 0.08 }))
+    scene.add(light, new THREE.AmbientLight(0xffffff, 1.2))
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), new THREE.MeshBasicMaterial({ color: 0xbcbcbc, transparent: true, opacity: 0.09 }))
     floor.rotation.x = -Math.PI / 2
     root.add(floor)
     const counts = new Map<string, number>()
@@ -29,7 +29,7 @@ export function IncidentDensity3D({ incidents }: { incidents: Incident[] }) {
     counts.forEach((count, key) => {
       const [column, row] = key.split(':').map(Number)
       const height = 0.25 + count * 0.38
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.72, height, 0.72), new THREE.MeshStandardMaterial({ color: count > 2 ? 0xe5372a : 0x1f4fd1, roughness: 0.7 }))
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.72, height, 0.72), new THREE.MeshPhysicalMaterial({ color: count > 2 ? 0xd5d5d5 : 0x777777, metalness: 0.55, roughness: 0.22, transparent: true, opacity: 0.8, clearcoat: 1, clearcoatRoughness: 0.16 }))
       bar.position.set(column - 2.5, height / 2, row - 2)
       root.add(bar)
     })

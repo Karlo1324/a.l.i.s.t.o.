@@ -4,7 +4,7 @@ import {requireNativeModule} from 'expo-modules-core'
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context'
 import {SQLiteProvider,useSQLiteContext} from 'expo-sqlite'
 import {deviceDrafts,initialize} from './drafts'
-import {evidence,login,news,refreshLogin,register,rpc,type News,type Notice,type Report,type Session} from './backend'
+import {reportEvidence,login,news,refreshLogin,register,rpc,type News,type Notice,type Report,type Session} from './backend'
 import {Button,Card,dark,Field,Label,light,Theme} from './ui'
 import {ReportForm,type SavedDraft} from './ReportForm'
 import {ReportDetail,type LocalUpdate} from './ReportDetail'
@@ -57,7 +57,7 @@ function Resident(){
  void refresh();const timer=setInterval(refresh,30000);return()=>{alive=false;clearInterval(timer)}}
  return()=>{alive=false}
  },[session?.uid,page,tick,current,db])
- useEffect(()=>{let alive=true;setPictures([]);if(page==='Report details'&&report&&session)current().then(t=>Promise.all((report.paths||[]).map(p=>evidence(t,p)))).then(items=>{if(alive)setPictures(items)}).catch(e=>{if(alive)msg(e.message)});return()=>{alive=false}},[page,report,current,session?.uid])
+ useEffect(()=>{let alive=true;setPictures([]);if(page==='Report details'&&report&&session)current().then(t=>reportEvidence(t,report)).then(({urls,incomplete})=>{if(alive){setPictures(urls);if(incomplete)msg('Some report photos could not be loaded. Reopen the report to retry.')}}).catch(e=>{if(alive)msg(e.message)});return()=>{alive=false}},[page,report,current,session?.uid])
  const back=useCallback(()=>{if(busy)return true;if(page==='Home'||page==='Welcome')return false
  if(page==='New report')return false
  go(page==='Sign in'||page==='Create account'?'Welcome':page==='Report details'||page==='Notifications'?origin.current:page==='Personal information'||page==='Reporting area'?'Profile':'Home');msg('');return true
