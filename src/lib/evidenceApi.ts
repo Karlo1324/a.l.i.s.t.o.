@@ -67,10 +67,12 @@ function viewLink(value: unknown): string {
   return `${url.pathname}${url.search}`
 }
 
-export async function loadEvidenceLinks(token: string, reportIds: string[]): Promise<Map<string, string[]>> {
+export type EvidencePhotoLink = { id: string; url: string }
+
+export async function loadEvidencePhotos(token: string, reportIds: string[]) {
   if (!reportIds.every(isEvidenceId)) throw new Error('Invalid report ID.')
   const ids = [...new Set(reportIds)]
-  const links = new Map<string, string[]>()
+  const links = new Map<string, EvidencePhotoLink[]>()
   for (let offset = 0; offset < ids.length; offset += 100) {
     const batch = ids.slice(offset, offset + 100)
     const data = await request(token, 'links', JSON.stringify({ reportIds: batch }))
@@ -79,9 +81,14 @@ export async function loadEvidenceLinks(token: string, reportIds: string[]): Pro
       if (!object(photo) || !isEvidenceId(photo.id) || !isEvidenceId(photo.reportId) || !batch.includes(photo.reportId)) {
         throw new Error('The evidence service returned invalid photo metadata.')
       }
-      const url = viewLink(photo.url)
-      links.set(photo.reportId, [...(links.get(photo.reportId) ?? []), url])
+      const link = { id: photo.id, url: viewLink(photo.url) }
+      links.set(photo.reportId, [...(links.get(photo.reportId) ?? []), link])
     }
   }
   return links
+}
+
+export async function loadEvidenceLinks(token: string, reportIds: string[]): Promise<Map<string, string[]>> {
+  const photos = await loadEvidencePhotos(token, reportIds)
+  return new Map(Array.from(photos, ([id, links]) => [id, links.map(link => link.url)]))
 }

@@ -1,6 +1,6 @@
 # Performance graphs
 
-Save exported charts in this folder. The [Lab 10 report](../../../../lab-10-answer.md) includes the same visualization requirements in Tasks 7.2 and 9.3. For the system dependency diagram, use the separate copy-paste prompt in Task 3.2.
+Save exported charts in this folder. The [Lab 10 report](../../../../docs/performance/lab-10-answer.md) includes the same visualization requirements in Tasks 7.2 and 9.3. For the system dependency diagram, use the separate copy-paste prompt in Task 3.2.
 
 ## Graphics already available
 

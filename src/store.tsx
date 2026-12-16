@@ -220,6 +220,18 @@ export function StoreProvider({ children, officialToken, previewMode = false }: 
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3200)
   }, [])
 
+  const reportEvents = useMemo(() => new EventTarget(), [])
+  useEffect(() => {
+    if (previewMode || (!officialToken && resident.id === LOCAL_RESIDENT.id)) return
+    if (!import.meta.env.DEV && !import.meta.env.VITE_SOCKET_URL) return
+    let active = true
+    let stop: (() => void) | undefined
+    void import('./lib/reportSocket').then(({ watchReports }) => {
+      if (active) stop = watchReports(officialToken, () => reportEvents.dispatchEvent(new Event('change')))
+    }).catch(() => console.warn('Live reports unavailable; using polling.'))
+    return () => { active = false; stop?.() }
+  }, [officialToken, resident.id, previewMode, reportEvents])
+
   useEffect(() => {
     if (resident.id === LOCAL_RESIDENT.id) return
     let active = true
@@ -247,13 +259,15 @@ export function StoreProvider({ children, officialToken, previewMode = false }: 
     void refresh()
     const timer = window.setInterval(refresh, 30000)
     window.addEventListener('focus', refresh)
+    reportEvents.addEventListener('change', refresh)
     return () => {
       active = false
+      reportEvents.removeEventListener('change', refresh)
       window.clearInterval(timer)
       window.removeEventListener('focus', refresh)
       setIncidents(current => current.filter(item => item.reporter.id !== resident.id))
     }
-  }, [resident, toast])
+  }, [resident, toast, reportEvents])
 
   useEffect(() => {
     if (resident.id === LOCAL_RESIDENT.id) {
@@ -283,12 +297,14 @@ export function StoreProvider({ children, officialToken, previewMode = false }: 
     void refresh()
     const timer = window.setInterval(refresh, 30000)
     window.addEventListener('focus', refresh)
+    reportEvents.addEventListener('change', refresh)
     return () => {
       active = false
+      reportEvents.removeEventListener('change', refresh)
       window.clearInterval(timer)
       window.removeEventListener('focus', refresh)
     }
-  }, [resident.id, toast])
+  }, [resident.id, toast, reportEvents])
 
   useEffect(() => {
     if (!officialToken) return
@@ -304,7 +320,7 @@ export function StoreProvider({ children, officialToken, previewMode = false }: 
         setOfficialFeedState('ready')
         setIncidents(current => rows.map(row => {
           const previous = current.find(item => item.id === row.id)
-          return previous && previous.updatedAt > row.updatedAt ? { ...previous, photos: row.photos } : row
+          return previous && previous.updatedAt > row.updatedAt ? { ...previous, photos: row.photos, photoIds: row.photoIds, photoLoadError: row.photoLoadError } : row
         }))
       } catch {
         if (active) setOfficialFeedState('error')
@@ -319,8 +335,15 @@ export function StoreProvider({ children, officialToken, previewMode = false }: 
     void refresh()
     const timer = window.setInterval(refresh, 30000)
     window.addEventListener('focus', refresh)
-    return () => { active = false; refreshFeedRef.current = () => {}; window.clearInterval(timer); window.removeEventListener('focus', refresh) }
-  }, [officialToken])
+    reportEvents.addEventListener('change', refresh)
+    return () => {
+      active = false
+      refreshFeedRef.current = () => {}
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+      reportEvents.removeEventListener('change', refresh)
+    }
+  }, [officialToken, reportEvents])
 
   const addAudit = useCallback((e: Omit<AuditEntry, 'id' | 'at' | 'ip'>) => {
     setAudit((a) => [{ ...e, id: crypto.randomUUID(), at: new Date(), ip: 'Unavailable' }, ...a])

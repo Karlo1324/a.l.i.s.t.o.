@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useStore } from '../../store'
+import { usePointerFrame } from '../../lib/usePointerFrame'
 
 function UnavailableScene({ onReady }: { onReady: () => void }) {
   useEffect(() => { onReady() }, [onReady])
@@ -18,6 +19,18 @@ export function LoginPage({ children, onBack, backLabel = 'Back', actions }: {
   const { dark } = useStore()
   const [sceneReady, setSceneReady] = useState(false)
   const revealScene = useCallback(() => setSceneReady(true), [])
+  const tiltHandlers = usePointerFrame<HTMLDivElement>(event => {
+    if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const card = event.currentTarget
+    const { left, top, width, height } = card.getBoundingClientRect()
+    const x = Math.max(-1, Math.min(1, (event.clientX - left) / width * 2 - 1))
+    const y = Math.max(-1, Math.min(1, (event.clientY - top) / height * 2 - 1))
+    card.style.setProperty('--tilt-x', `${-y * 2}deg`)
+    card.style.setProperty('--tilt-y', `${x * 2}deg`)
+  }, card => {
+    card.style.removeProperty('--tilt-x')
+    card.style.removeProperty('--tilt-y')
+  })
   return (
     <div className="staff-workspace @container/sign-in relative flex min-h-full flex-col bg-bg">
       <header className="pointer-events-none z-10 flex items-center justify-between gap-4 px-4 py-3 sm:px-6 @4xl/sign-in:absolute @4xl/sign-in:inset-x-0 @4xl/sign-in:top-0 @4xl/sign-in:px-6 @4xl/sign-in:py-5">
@@ -46,19 +59,7 @@ export function LoginPage({ children, onBack, backLabel = 'Back', actions }: {
         <div className="grid flex-1 grid-rows-[minmax(1rem,1fr)_auto_minmax(2rem,1fr)] justify-items-center overflow-clip px-4 sm:px-8 @4xl/sign-in:grid-rows-[minmax(5rem,1fr)_auto_minmax(5rem,1fr)]">
 
           <div className="sign-in-card-rise relative row-start-2 w-full max-w-md"
-            onPointerMove={event => {
-              if (event.pointerType !== 'mouse') return
-              const card = event.currentTarget
-              const { left, top, width, height } = card.getBoundingClientRect()
-              const x = Math.max(-1, Math.min(1, (event.clientX - left) / width * 2 - 1))
-              const y = Math.max(-1, Math.min(1, (event.clientY - top) / height * 2 - 1))
-              card.style.setProperty('--tilt-x', `${-y * 2}deg`)
-              card.style.setProperty('--tilt-y', `${x * 2}deg`)
-            }}
-            onPointerLeave={event => {
-              event.currentTarget.style.removeProperty('--tilt-x')
-              event.currentTarget.style.removeProperty('--tilt-y')
-            }}>
+            {...tiltHandlers}>
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[calc(100%-1rem)] h-screen border-x border-line bg-surface" />
             <div className="relative origin-bottom rounded-t-2xl border-x border-t border-line bg-surface p-5 sm:p-7 motion-safe:transition-transform motion-safe:duration-200 motion-safe:[transform:perspective(1000px)_rotateX(var(--tilt-x,0deg))_rotateY(var(--tilt-y,0deg))] focus-within:[--tilt-x:0deg] focus-within:[--tilt-y:0deg]">
               {children}

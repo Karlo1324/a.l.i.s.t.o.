@@ -3,7 +3,8 @@
 
 .alisto-map .leaflet-container { font-family: inherit; background: var(--surface-2); }
 .alisto-map .leaflet-control-attribution { font-size: 9px; }
-.alisto-map-cluster { display: flex; align-items: center; justify-content: center; border: 3px solid white; border-radius: 50%; background: #1f4fd1; color: white; font-weight: 700; box-shadow: 0 2px 12px #0b1e4540; }
+.alisto-map .leaflet-marker-icon.alisto-map-cluster { display: grid; place-items: center; box-sizing: border-box; line-height: 1; font-size: 14px; }
+.alisto-map-cluster { border: 3px solid white; border-radius: 50%; background: #1f4fd1; color: white; font-weight: 700; box-shadow: 0 2px 12px #0b1e4540; }
 .alisto-map-pin { background: transparent; border: 0; }
 .alisto-map-pin span { display: block; width: 28px; height: 28px; border: 3px solid white; border-radius: 50% 50% 50% 0; background: #e5372a; transform: rotate(-45deg); box-shadow: 0 2px 8px #0b1e4540; }
 .alisto-map-urgent { stroke: #e5372a; stroke-width: 3px; }
@@ -252,15 +253,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .staff-nav-dock .staff-dock-label,
-  .staff-queue-dock .staff-dock-label,
-  .staff-incident-dock .staff-dock-label {
-    transform: translateY(var(--dock-lift, 0px)) scale(var(--dock-scale, 1));
-    transition: transform 160ms cubic-bezier(.2,.72,.25,1.12);
-  }
 
-  .staff-queue-dock .staff-dock-label,
-  .staff-incident-dock .staff-dock-label { transform-origin: left center; }
 
   .staff-workspace .staff-tilt-card {
     transition: transform 220ms ease-out, scale 200ms ease-out, background-color 150ms ease, border-color 150ms ease;
@@ -575,12 +568,14 @@
   background: #0a0a0a;
   color: var(--ink);
 }
-.staff-workspace .ops-header {
-  background: linear-gradient(115deg, rgba(65, 65, 65, .66), rgba(20, 20, 20, .72));
-  border-color: rgba(255, 255, 255, .12) !important;
-  backdrop-filter: blur(18px) saturate(.5);
-  -webkit-backdrop-filter: blur(18px) saturate(.5);
+.ops-header .staff-seek:not([data-open]) .staff-seek-skin,
+.ops-header .theme-toggle {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 8px;
 }
+.ops-header .staff-seek:not([data-open]) .staff-seek-skin:hover,
+.ops-header .theme-toggle:hover { background: var(--surface-2); color: var(--ink); }
 .staff-workspace .ops-nav-item {
   border-color: transparent;
   color: var(--ink-2);
@@ -595,9 +590,40 @@
   box-shadow: 0 8px 20px rgba(0, 0, 0, .2);
 }
 .staff-workspace .ops-nav-item.is-active svg { color: #111111; }
-.staff-workspace .category-icon,
-.staff-workspace .ops-selected-panel [class*="rounded-full"],
-.staff-workspace .staff-report-queue [style*="background"] { filter: grayscale(1); }
+.incident-palette {
+  --category-ink: #152033;
+  --category-shadow: none;
+  --category-border: transparent;
+  --periwinkle: #99b7fa;
+  --mint: #83d5ae;
+  --amber: #f3c76b;
+  --apricot: #f4ad7b;
+  --coral: #ff8885;
+  --lavender: #c0acf5;
+  --slate: #b5c1d1;
+}
+.incident-palette [data-category="flooding"] { --category-fill: var(--periwinkle); }
+.incident-palette [data-category="road"] { --category-fill: var(--apricot); }
+.incident-palette [data-category="building"] { --category-fill: var(--lavender); }
+.incident-palette [data-category="tree"] { --category-fill: var(--mint); }
+.incident-palette [data-category="landslide"] { --category-fill: #d8b99c; }
+.incident-palette [data-category="electrical"] { --category-fill: var(--amber); }
+.incident-palette [data-category="other"] { --category-fill: var(--slate); }
+.incident-palette [data-incident-badge] { color: var(--category-ink); }
+.incident-palette [data-incident-badge="pending"] { background: var(--slate); }
+.incident-palette [data-incident-badge="review"] { background: var(--lavender); }
+.incident-palette [data-incident-badge="verified"] { background: #80d5d9; }
+.incident-palette [data-incident-badge="assigned"] { background: var(--periwinkle); }
+.incident-palette [data-incident-badge="progress"],
+.incident-palette [data-incident-badge="high"] { background: var(--apricot); }
+.incident-palette [data-incident-badge="resolved"] { background: var(--mint); }
+.incident-palette [data-incident-badge="rejected"] { background: #ef9cb3; }
+.incident-palette [data-incident-badge="critical"] { background: var(--coral); }
+.incident-palette [data-incident-badge="medium"] { background: var(--amber); }
+.incident-palette [data-incident-badge="low"] { background: #96cbef; }
+:is(.incident-palette, .verification-workspace) .category-icon-ring { display: none; }
+.staff-workspace .category-icon:not(.incident-palette *, .verification-workspace *),
+.staff-workspace .ops-selected-panel [class*="rounded-full"] { filter: grayscale(1); }
 .staff-workspace .staff-tilt-card {
   background: #171717;
   border-color: var(--line-2);
@@ -639,7 +665,7 @@
   color-scheme: light;
   background: var(--bg);
 }
-:root:not(.dark) .staff-workspace .ops-header { background: linear-gradient(115deg, rgba(255,255,255,.82), rgba(230,230,230,.78)); border-color: var(--line) !important; }
+
 :root:not(.dark) .staff-workspace .staff-tilt-card { background: var(--surface); box-shadow: var(--sh-card); }
 :root:not(.dark) .staff-workspace .staff-tilt-card:hover { border-color: rgba(0,0,0,.28); }
 :root:not(.dark) .staff-workspace .ops-nav-item:hover { background: rgba(0,0,0,.07); }

@@ -124,7 +124,7 @@ function reports(enabled, fetch, rows = [], options = {}) {
     },
     storage: { from: () => ({
       upload: async () => { calls.uploads++; return {} },
-      createSignedUrls: async () => { calls.signed++; return { data: [{ signedUrl: 'legacy-signed' }] } },
+      createSignedUrls: async () => { calls.signed++; return { data: options.signed ?? [{ signedUrl: 'legacy-signed' }] } },
     }) },
   }
   const module = load('submitResidentReport', {
@@ -229,6 +229,7 @@ test('feeds retain legacy links and metadata, use explicit resident/official JWT
   assert.equal(calls.signed, 2)
   for (const [mapped] of [resident, official]) {
     assert.deepEqual(Array.from(mapped.photos), ['legacy-signed', ticketUrl])
+    assert.deepEqual(Array.from(mapped.photoIds), ['', photoId])
     assert.equal(mapped.description, row.description)
     assert.equal(mapped.customMetadata, 'preserved')
     assert.equal(mapped.status, 'review')
@@ -249,10 +250,28 @@ const feedRows = [
     createdAt: '2026-01-03', updatedAt: '2026-01-04', status: 'pending', description: 'No legacy photos' },
 ]
 
+test('official photo IDs follow their own tickets across interleaved reports and failed legacy signatures', async () => {
+  const second = '33333333-3333-4333-8333-333333333333'
+  const other = '44444444-4444-4444-8444-444444444444'
+  const rows = [{ ...feedRows[0], paths: ['missing', 'old/path'], photoIds: [other] }, feedRows[1]]
+  const { module } = reports(true, async () => json({ photos: [
+    { id: second, reportId: id, url: ticketUrl + '-second' },
+    { id: other, reportId: photoId, url: ticketUrl + '-other' },
+    { id: photoId, reportId: id, url: ticketUrl },
+  ] }), rows, { signed: [{ signedUrl: null }, { signedUrl: 'legacy-signed' }] })
+  const [source, candidate] = await module.loadOfficialReports('official-jwt')
+  const pairs = row => Array.from(row.photos, (url, i) => [row.photoIds[i], url])
+  assert.deepEqual(pairs(source), [['', 'legacy-signed'], [second, ticketUrl + '-second'], [photoId, ticketUrl]])
+  assert.deepEqual(pairs(candidate), [[other, ticketUrl + '-other']])
+  assert.equal(source.photoIds.indexOf(other), -1)
+})
+
 function assertPhotoWarnings(rows, session = false) {
   assert.equal(rows.length, 2)
   assert.deepEqual(Array.from(rows[0].photos), ['legacy-signed'])
   assert.deepEqual(Array.from(rows[1].photos), [])
+  assert.deepEqual(Array.from(rows[0].photoIds), [''])
+  assert.deepEqual(Array.from(rows[1].photoIds), [])
   assert.equal(rows[0].status, 'review')
   for (let i = 0; i < rows.length; i++) {
     assert.equal(rows[i].id, feedRows[i].id)

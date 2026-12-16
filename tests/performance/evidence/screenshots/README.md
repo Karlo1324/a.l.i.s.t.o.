@@ -18,7 +18,7 @@ Save your screenshots in this folder: `tests/performance/evidence/screenshots/`.
 
 ## 2. Take staging screenshots only after the target is approved
 
-1. Get an approved staging target and two test accounts for the same test barangay: a resident and a staff reviewer. Configure the staging variables from [Part 5 of the lab report](../../../../lab-10-answer.md) privately. Do not run these commands against production or an unapproved project.
+1. Get an approved staging target and two test accounts for the same test barangay: a resident and a staff reviewer. Configure the staging variables from [Part 5 of the lab report](../../../../docs/performance/lab-10-answer.md) privately. Do not run these commands against production or an unapproved project.
 2. Run **smoke first** using the command in Part 6. Stop if it fails. If you capture the workflow in the app, show the resident's test tracking reference and the **same** reference listed as **Pending** in the staff verification queue. Open each view with the appropriate test account. Do not capture sign-in forms or credentials.
 3. Run **baseline**, **expected load**, and **stress** separately using the Part 6 commands. After each run, save its raw k6 output and capture the run summary before moving to the next phase. Follow the Part 4 stopping conditions; if a phase aborts, keep the output and label it aborted. For stress, an aggregate terminal summary does not show each plateau; use the tagged raw output if you need a screenshot of per-stage results.
 4. Run **recovery** after stress. Capture the low-load probe and the follow-up submit-to-queue verification. Check Part 4 before marking recovery as passed.

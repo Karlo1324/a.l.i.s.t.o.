@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { generateKeyPairSync, sign } from 'node:crypto'
-import { createCognitoAuthenticator } from '../server/cognito.ts'
-import { HttpError } from '../server/evidence.ts'
+import { createCognitoAuthenticator } from '../server/auth/cognito.ts'
+import { HttpError } from '../server/evidence/evidence.ts'
 
 const env = {
   COGNITO_REGION: 'us-east-1',

@@ -33,6 +33,11 @@ export function IncidentDensity3D({ incidents }: { incidents: Incident[] }) {
       bar.position.set(column - 2.5, height / 2, row - 2)
       root.add(bar)
     })
+    let frame = 0, last = 0, visible = false
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    function schedule() {
+      if (visible && !document.hidden && !frame) frame = requestAnimationFrame(render)
+    }
     const resize = () => {
       const width = canvas.clientWidth || 320
       const height = canvas.clientHeight || 180
@@ -40,18 +45,35 @@ export function IncidentDensity3D({ incidents }: { incidents: Incident[] }) {
       renderer.setSize(width, height, false)
       camera.aspect = width / height
       camera.updateProjectionMatrix()
+      schedule()
     }
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(canvas)
-    let frame = 0
-    const render = () => {
-      root.rotation.y += 0.002
+    function render(now: number) {
+      frame = 0
+      if (!visible || document.hidden) return
+      if (last && !motion.matches) root.rotation.y += Math.min(now - last, 50) * .00012
+      last = motion.matches ? 0 : now
       renderer.render(scene, camera)
-      frame = requestAnimationFrame(render)
+      if (!motion.matches) schedule()
     }
-    render()
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); renderer.dispose(); root.traverse(object => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); if (Array.isArray(object.material)) object.material.forEach(material => material.dispose()); else object.material.dispose() } }) }
+    const intersection = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      last = 0
+      schedule()
+    })
+    intersection.observe(canvas)
+    motion.addEventListener('change', schedule)
+    document.addEventListener('visibilitychange', schedule)
+    return () => {
+      motion.removeEventListener('change', schedule)
+      document.removeEventListener('visibilitychange', schedule)
+      intersection.disconnect()
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      renderer.dispose()
+      root.traverse(object => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); if (Array.isArray(object.material)) object.material.forEach(material => material.dispose()); else object.material.dispose() } }) }
   }, [incidents])
   return <canvas ref={canvasRef} aria-label="Three-dimensional incident density preview" className="h-full w-full" />
 }

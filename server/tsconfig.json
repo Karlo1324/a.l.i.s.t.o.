@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["./**/*.ts", "../api/**/*.ts", "../tests/evidence-api.test.ts"]
+  "include": ["./**/*.ts", "../api/**/*.ts", "../tests/evidence-api.test.ts", "../tests/ml-service.test.ts"]
 }

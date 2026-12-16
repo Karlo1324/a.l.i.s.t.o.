@@ -7,11 +7,11 @@ import { fromLatLng, toLatLng } from '../lib/geo'
 import { cx } from '../lib/format'
 
 const previewUnavailable = { default: () => <p role="status" className="rounded-xl border border-line px-3 py-2 text-sm text-ink-2">3D preview unavailable. You can still choose this category.</p> }
-const FloodCategoryPreview = lazy(() => import('./FloodCategoryPreview').catch(() => previewUnavailable))
+const FloodCategoryPreview = lazy(() => import('./previews/FloodCategoryPreview').catch(() => previewUnavailable))
 const categoryPreviews: Partial<Record<Category, typeof FloodCategoryPreview>> = {
   flooding: FloodCategoryPreview,
-  road: lazy(() => import('./RoadCategoryPreview').catch(() => previewUnavailable)),
-  building: lazy(() => import('./BuildingCategoryPreview').catch(() => previewUnavailable)),
+  road: lazy(() => import('./previews/RoadCategoryPreview').catch(() => previewUnavailable)),
+  building: lazy(() => import('./previews/BuildingCategoryPreview').catch(() => previewUnavailable)),
 }
 
 export function IncidentCreateMenu({ onCreate }: { onCreate: () => void }) {

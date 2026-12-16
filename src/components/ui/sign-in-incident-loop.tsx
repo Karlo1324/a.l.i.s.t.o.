@@ -72,10 +72,11 @@ export default function IncidentLoop({ dark, onReady }: { dark: boolean; onReady
     ))
 
     // Build ribbons sampled against the terrain; the dashed center line remains visible over water too.
-    function addRibbon(curve: THREE.CatmullRomCurve3, from: number, to: number, width: number, material: THREE.Material) {
+    const vertices: number[] = []
+    const indices: number[] = []
+    function addRibbon(curve: THREE.CatmullRomCurve3, from: number, to: number, width: number) {
       const steps = Math.max(1, Math.ceil((to - from) * 160))
-      const vertices: number[] = []
-      const indices: number[] = []
+      const base = vertices.length / 3
       for (let i = 0; i <= steps; i++) {
         const t = from + (to - from) * i / steps
         const point = curve.getPoint(t)
@@ -87,24 +88,29 @@ export default function IncidentLoop({ dark, onReady }: { dark: boolean; onReady
           vertices.push(x, Math.max(-.12, heightAt(x, z)) + .045, z)
         }
         if (i < steps) {
-          const n = i * 2
+          const n = base + i * 2
           indices.push(n, n + 2, n + 1, n + 1, n + 2, n + 3)
         }
       }
+    }
+    function flushRibbons(material: THREE.Material) {
       const geometry = new THREE.BufferGeometry()
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
       geometry.setIndex(indices)
       map.add(new THREE.Mesh(geometry, material))
+      vertices.length = indices.length = 0
     }
     curves.forEach((curve, index) => {
-      addRibbon(curve, 0, 1, index === 0 ? .13 : .075, roadMaterial)
+      addRibbon(curve, 0, 1, index === 0 ? .13 : .075)
     })
+    flushRibbons(roadMaterial)
     // A parallel dashed road adds a map-like detail without introducing labels or locations.
     const dashedCurve = new THREE.CatmullRomCurve3(
       [[-10, 5.45], [-6, 4.45], [-2, 3.45], [2, 2.45], [6, 1.45], [10, -.55]]
         .map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal',
     )
-    for (let i = 0; i < 36; i++) addRibbon(dashedCurve, i / 36, (i + .55) / 36, .07, dashMaterial)
+    for (let i = 0; i < 36; i++) addRibbon(dashedCurve, i / 36, (i + .55) / 36, .07)
+    flushRibbons(dashMaterial)
 
     const markerMaterial = new THREE.MeshBasicMaterial({ color: 0xff3434, side: THREE.DoubleSide })
     const arrowShape = new THREE.Shape()
@@ -132,11 +138,13 @@ export default function IncidentLoop({ dark, onReady }: { dark: boolean; onReady
     let drawable = false
     let firstFrame = true
 
+    camera.position.set(16, 19, 20)
+    camera.lookAt(0, 0, 0)
+    const point = new THREE.Vector3()
+    const tangent = new THREE.Vector3()
     function render(progress: number) {
-      camera.position.set(16, 19, 20)
-      camera.lookAt(0, 0, 0)
-      const point = curves[0].getPoint(progress)
-      const tangent = curves[0].getTangent(progress)
+      curves[0].getPoint(progress, point)
+      curves[0].getTangent(progress, tangent)
       const y = Math.max(-.12, heightAt(point.x, point.z))
       marker.position.set(point.x, y + .2, point.z)
       marker.rotation.z = Math.atan2(-tangent.x, -tangent.z)

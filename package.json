@@ -6,8 +6,14 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "node --experimental-strip-types server/dev.ts",
+    "dev:api:ml": "node --experimental-strip-types server/dev.ts --ml",
+    "start:api": "node --experimental-strip-types server/dev.ts --production",
+    "test:backend": "node --experimental-strip-types --test \"tests/*.test.ts\" tests/security-audit.cjs tests/photo-fingerprints.cjs tests/evidence-client.cjs tests/mobile-evidence.cjs tests/cloudinary-migration.cjs",
+    "photos:backfill": "node --experimental-strip-types server/jobs/backfillPhotos.ts",
+    "test:photos": "node --experimental-strip-types --test tests/photoFingerprint.test.ts tests/backfillPhotos.test.ts tests/photo-fingerprints.cjs tests/duplicatePhotos.test.ts",
     "typecheck:api": "tsc --project server/tsconfig.json",
     "test:evidence": "node --experimental-strip-types --test tests/evidence-api.test.ts tests/profile-photo-api.test.ts tests/evidence-client.cjs tests/mobile-evidence.cjs tests/cloudinary-migration.cjs",
+    "test:ml": "node --experimental-strip-types --test tests/ml-service.test.ts",
     "build": "vite build",
     "test": "node tests/empty-workspace.cjs",
     "typecheck:functions": "tsc --project supabase/functions/tsconfig.json",
@@ -25,6 +31,9 @@
     "react-leaflet": "^5.0.0",
     "react-useanimations": "^3.1.1",
     "resend": "^6.41.0",
+    "sharp": "^0.34.5",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4",
     "three": "^0.187.0"
   },
   "devDependencies": {

@@ -7,7 +7,7 @@ import { AdminApp } from './admin/AdminApp'
 import { CognitoOverview } from './admin/CognitoOverview'
 import { isStaffPilotCallback, staffPilotEnabled } from './lib/staffCognito'
 import { StoreProvider, useStore } from './store'
-import { Landing } from './Landing'
+import { Landing } from './landing/Landing'
 import { cx } from './lib/format'
 import { ThemeToggle } from './components/ThemeToggle'
 

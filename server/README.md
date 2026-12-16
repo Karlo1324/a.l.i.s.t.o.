@@ -1,4 +1,21 @@
-# Staff operations API
+# A.L.I.S.T.O. backend
+
+`api/` contains Vercel-compatible route handlers. `server/app.ts` exposes those same handlers on a persistent Node server. Feature directories contain authentication, evidence, profiles, staff operations, ML, realtime, monitoring, HTTP middleware and jobs. Supabase is still the authority for resident and staff reports; direct RPC calls do not pass through Node.
+
+## Production
+
+1. Run `npm ci` with Node 22.18+ or 24. Set environment variables in your hosting platform, not in a web build. `npm run start:api` requires `SUPABASE_URL` (HTTPS), `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` and does not load `.env.local`. Configure Cloudinary credentials for evidence and profile photos. Deploy the [audit migration](../docs/security-audit.md) after earlier migrations and verify it in staging. Administrators can read recorded events under Activity & Audit → Security audit. Session logs remain separate.
+2. The server listens on `API_HOST` (default `127.0.0.1`) and `API_PORT`, then `PORT`, then 8787. Set `API_HOST=0.0.0.0` only behind a protected container ingress. Reverse-proxy `/api/` under the web origin, and forward WebSocket upgrades at `/socket.io/`. Do not cache API responses or log query strings containing photo tickets. Use HTTPS and preserve Host. Set `SOCKET_ALLOWED_ORIGINS` to comma-separated web origins. Set `VITE_SOCKET_URL` at web build time to a trusted HTTPS endpoint. Each Node instance subscribes to Supabase independently. SIGINT/SIGTERM stop scheduling and close sockets and HTTP connections.
+3. Run ML separately in production with a shared random `ALISTO_ML_SECRET` of at least 32 printable ASCII characters and `ALISTO_ML_URL` pointing to its HTTPS origin. Do not expose the secret to browsers. Only when configured, duplicate checks send titles, descriptions, coordinates, categories, times, status and report IDs to that service. See [ML guide](../docs/ML_GUIDE.md). Use `npm run dev:api:ml` for local development only.
+4. Enable [bounded photo jobs](../docs/photo-scheduler.md) on **one** persistent instance only. Cloudinary downloads may incur bandwidth costs. The scheduler is off by default. Vercel functions do not run background timers or host sockets.
+
+## Monitoring and limits
+
+- `GET /api/health` or `HEAD /api/health`: public liveness only. `GET /api/diagnostics` requires an active Supabase admin bearer token. It returns per-process counts and mean latency, a timed database authorization check, optional ML health, Cloudinary configuration presence (not a connectivity test), and realtime stats on a persistent instance. `API_REQUEST_LOGS=true` adds route-only JSON logs with request ID, status, and latency.
+- Requests receive `X-Request-Id` and private no-store headers. HTTP limits per client address per minute: 600 total, 180 ordinary POSTs, 60 duplicate checks and 15 diagnostics. Throttled requests return 429 with `Retry-After`. Socket auth has a separate 12-attempt/minute and 20-connection limit per address. Set `TRUSTED_PROXY_IP` only if the direct proxy has a fixed address, overwrites `X-Real-IP` and cannot be bypassed. Otherwise clients behind one proxy share a bucket. Limits are per process; configure shared ingress limits for multiple replicas or Vercel and separate Supabase Auth/RPC limits. These limits do not cover direct database calls.
+- Test with `npm run test:backend` and `npm run typecheck:api`. Never use production credentials for automated tests.
+
+## Staff operations API
 
 The `/api/operations` endpoint backs the optional read-only Cognito staff pilot. The regular staff workspace and resident app still use Supabase directly; neither is migrated by enabling the pilot.
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import test from 'node:test'
 import duplicates from '../api/duplicates.ts'
-import { withApiMiddleware } from '../server/middleware.ts'
+import { withApiMiddleware } from '../server/http/middleware.ts'
 
 function response() {
   const headers = new Map<string, unknown>()

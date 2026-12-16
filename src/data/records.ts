@@ -34,6 +34,8 @@ export interface Incident {
   lat: number
   lng: number
   photos: string[]
+  /** Same order as photos; legacy storage photos have no evidence UUID. */
+  photoIds?: string[]
   photoLoadError?: string
   createdAt: Date
   updatedAt: Date

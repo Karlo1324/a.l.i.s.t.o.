@@ -1,6 +1,6 @@
-import { withApiMiddleware } from '../server/middleware.ts'
-import { createEvidenceHandler } from '../server/evidence.ts'
-import { createServices } from '../server/services.ts'
+import { withApiMiddleware } from '../server/http/middleware.ts'
+import { createEvidenceHandler } from '../server/evidence/evidence.ts'
+import { createServices } from '../server/evidence/services.ts'
 
 let handler: ReturnType<typeof createEvidenceHandler> | undefined
 

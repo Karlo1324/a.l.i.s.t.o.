@@ -1,5 +1,5 @@
 
-import { isEvidenceId, loadEvidenceLinks, submitEvidenceReport, uploadEvidence } from './evidenceApi'
+import { type EvidencePhotoLink, isEvidenceId, loadEvidencePhotos, submitEvidenceReport, uploadEvidence } from './evidenceApi'
 import type { Incident, ResidentNotification } from '../data/records'
 import { createClient } from '@supabase/supabase-js'
 import { supabase } from './supabase'
@@ -100,14 +100,14 @@ type ReportFeedRow = Omit<Incident, 'createdAt' | 'updatedAt' | 'assignedAt' | '
 }
 
 async function mapReports(data: ReportFeedRow[], client: typeof supabase, reporter?: Incident['reporter'], token?: string): Promise<Incident[]> {
-  let evidenceLinks = new Map<string, string[]>()
+  let evidenceLinks = new Map<string, EvidencePhotoLink[]>()
   let photoLoadError: string | undefined
   if (data?.length) {
     if (!token?.trim()) {
       photoLoadError = 'Private photos could not be loaded because your session is unavailable. Sign in again, then refresh reports to retry.'
     } else {
       try {
-        evidenceLinks = await loadEvidenceLinks(token, (data ?? []).map(row => row.id))
+        evidenceLinks = await loadEvidencePhotos(token, data.map(row => row.id))
       } catch {
         photoLoadError = 'Private photos could not be loaded. Refresh reports to retry.'
       }
@@ -118,6 +118,10 @@ async function mapReports(data: ReportFeedRow[], client: typeof supabase, report
     const { data: links } = row.paths.length
       ? await client.storage.from('incident-evidence').createSignedUrls(row.paths, 3600)
       : { data: [] }
+    const photos = [
+      ...(links ?? []).flatMap(link => link.signedUrl ? [{ id: '', url: link.signedUrl }] : []),
+      ...(evidenceLinks.get(row.id) ?? []),
+    ]
     const state = String(row.status).toLowerCase()
     const status = state === 'under_review' ? 'review' : state === 'in_progress' ? 'progress' : state
     const owner = reporter ?? row.reporter
@@ -126,7 +130,7 @@ async function mapReports(data: ReportFeedRow[], client: typeof supabase, report
       acceptedAt: row.acceptedAt ? new Date(row.acceptedAt) : null,
       assignedAt: row.assignedAt ? new Date(row.assignedAt) : null,
       status: status as Incident['status'], address: `${row.lat.toFixed(5)}, ${row.lng.toFixed(5)}`, purok: '',
-      confirmations: 0, photos: [...(links ?? []).flatMap(link => link.signedUrl ? [link.signedUrl] : []), ...(evidenceLinks.get(row.id) ?? [])],
+      confirmations: 0, photos: photos.map(photo => photo.url), photoIds: photos.map(photo => photo.id),
       timeline: [{ status: 'pending' as const, at: createdAt, note: 'Submitted for verification', by: owner.name }] }
   }))
 }

@@ -5,8 +5,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import {
   createEvidenceHandler, createTicket, readTicket, validateImage, validateReport,
   HttpError, MAX_PHOTO_BYTES, TICKET_SECONDS,
-} from '../server/evidence.ts'
-import type { EvidenceServices, Photo, ReportInput } from '../server/evidence.ts'
+} from '../server/evidence/evidence.ts'
+import type { EvidenceServices, Photo, ReportInput } from '../server/evidence/evidence.ts'
 
 const ACTOR = '11111111-1111-4111-8111-111111111111'
 const OTHER = '22222222-2222-4222-8222-222222222222'
@@ -195,6 +195,16 @@ test('links expose only authorized list rows and no Cloudinary metadata', async 
   }
   const denied = fixture({ list: async () => [] })
   assert.deepEqual((await denied.request('links', { body: { reportIds: [REPORT] } })).json(), { photos: [] })
+})
+
+test('each link carries only its report ID, photo ID and matching actor-bound ticket', async () => {
+  const rows = [{ ...photo, id: '55555555-5555-4555-8555-555555555555', report_id: OTHER }, photo]
+  const f = fixture({ list: async () => rows })
+  const response = await f.request('links', { body: { reportIds: [REPORT, OTHER] } })
+  assert.deepEqual(response.json(), { photos: rows.map(row => ({
+    id: row.id, reportId: row.report_id,
+    url: `/api/evidence?action=view&ticket=${createTicket(ACTOR, row.id, SECRET, NOW)}`,
+  })) })
 })
 
 test('links validate report IDs and skip list for an empty selection', async () => {

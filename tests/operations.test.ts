@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { createOperationsHandler } from '../server/operations.ts'
+import { createOperationsHandler } from '../server/operations/operations.ts'
 
 const ADMIN = '11111111-1111-4111-8111-111111111111'
 const OFFICIAL = '22222222-2222-4222-8222-222222222222'

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { usePointerFrame } from '../lib/usePointerFrame'
 import {
   Activity,
   ArrowLeft,
@@ -12,7 +13,7 @@ import {
   LogOut,
   Map as MapIcon,
   Menu as MenuIcon,
-
+  RefreshCw,
   Send,
   Settings,
   Smartphone,
@@ -33,7 +34,7 @@ import { StaffLogin } from './Login'
 import UseAnimations from 'react-useanimations'
 import notification4 from 'react-useanimations/lib/notification4'
 import { PageSkeleton } from '../components/ui/page-skeleton'
-import { applyDockMotion, resetDockMotion } from './dockMotion'
+
 import { StaffSearch } from './StaffSearch'
 
 const Overview = lazy(() => import('./Overview').then(m => ({ default: m.Overview })))
@@ -153,7 +154,7 @@ function Shell({ preview, onExit, onResident, onBack, backLabel, onSignOut }: { 
     card.style.removeProperty('--tilt-y')
     tiltedCard.current = null
   }
-  const moveTilt = (event: PointerEvent<HTMLDivElement>) => {
+  const tiltHandlers = usePointerFrame<HTMLDivElement>(event => {
     const target = event.target
     if (event.pointerType !== 'mouse' || event.buttons || !tiltMedia.matches || !(target instanceof Element) || target.closest('input, select, textarea, [role="dialog"], .leaflet-container, table, canvas')) {
       resetTilt()
@@ -164,17 +165,17 @@ function Shell({ preview, onExit, onResident, onBack, backLabel, onSignOut }: { 
       resetTilt()
       return
     }
+    const { left, top, width, height } = card.getBoundingClientRect()
     if (card !== tiltedCard.current) {
       resetTilt()
       tiltedCard.current = card
       card.setAttribute('data-tilting', '')
     }
-    const { left, top, width, height } = card.getBoundingClientRect()
     if (!width || !height) return
     const position = (offset: number, size: number) => Math.max(-1, Math.min(1, offset / size * 2 - 1))
     card.style.setProperty('--tilt-x', `${-position(event.clientY - top, height) * 2}deg`)
     card.style.setProperty('--tilt-y', `${position(event.clientX - left, width) * 2}deg`)
-  }
+  }, resetTilt)
   const allowed = ACCESS[ctx.role]
   const mainRef = useRef<HTMLElement>(null)
 
@@ -310,7 +311,7 @@ function Shell({ preview, onExit, onResident, onBack, backLabel, onSignOut }: { 
   const glassOverviewHeader = ctx.page === 'overview' && !preview && officialFeedState !== 'error'
 
   return (
-    <div className="staff-workspace flex h-full overflow-hidden bg-bg text-ink" onPointerMove={moveTilt} onPointerLeave={resetTilt} onPointerCancel={resetTilt}>
+    <div className="staff-workspace flex h-full overflow-hidden bg-bg text-ink" {...tiltHandlers}>
       {mobileNav && (
         <div className="fixed inset-0 z-[80]">
           <div className="absolute inset-0 bg-black/30" onClick={() => setMobileNav(false)} />
@@ -318,23 +319,26 @@ function Shell({ preview, onExit, onResident, onBack, backLabel, onSignOut }: { 
         </div>
       )}
       <div className={cx('relative flex min-w-0 flex-1 flex-col', glassOverviewHeader && 'ops-fullscreen-overview')}>
-        <header className={cx('ops-header z-30 flex min-h-[68px] shrink-0 items-center gap-1.5 border-b border-line px-2 sm:gap-2 sm:px-5 lg:px-7', glassOverviewHeader ? 'absolute inset-x-0 top-0' : 'relative')}>
+        <header className={cx('ops-header z-30 flex h-[68px] shrink-0 items-center gap-0.5 border-b border-line bg-surface px-2 sm:gap-1 sm:px-4 xl:px-6', glassOverviewHeader ? 'absolute inset-x-0 top-0' : 'relative')}>
           {ctx.page !== 'overview' && <IconButton icon={ArrowLeft} label={backLabel} className="shrink-0" onClick={onBack} />}
           <IconButton icon={MenuIcon} label="Open workspace navigation" onClick={() => setMobileNav(true)} />
-          <button onClick={() => ctx.go('overview')} className="hidden items-center gap-2 whitespace-nowrap rounded-full pr-1 text-sm font-semibold tracking-wide sm:flex" aria-label="A.L.I.S.T.O. overview"><LogoMark size={30} variant="dark" /> A.L.I.S.T.O.</button>
+          <button onClick={() => ctx.go('overview')} className="hidden items-center gap-2.5 whitespace-nowrap rounded-md pr-1 text-[15px] font-bold tracking-wide sm:flex" aria-label="A.L.I.S.T.O. overview"><LogoMark size={30} variant="dark" /> A.L.I.S.T.O.</button>
           <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink-2 sm:hidden">{current?.label}</span>
-          <PrimaryNavDock items={primaryNav} page={ctx.page} onNavigate={ctx.go} />
-          <span className="hidden flex-1 sm:block lg:hidden" />
+          <PrimaryNav items={primaryNav} page={ctx.page} onNavigate={ctx.go} />
+          <span className="hidden flex-1 sm:block" />
           <StaffSearch pages={navItems} />
           {(ctx.role === 'admin' || ctx.role === 'official') && (
             <button type="button" disabled={officialFeedState === 'loading'} onClick={refreshOfficialFeed}
-              className="h-9 shrink-0 whitespace-nowrap rounded-full border border-[var(--line-2)] bg-surface px-2 text-xs font-medium text-ink-2 hover:bg-surface-2 disabled:opacity-60 sm:px-3">
-              {officialFeedState === 'loading' ? 'Refreshing…' : <>Refresh<span className="hidden xl:inline"> reports</span></>}
+              aria-label="Refresh reports" title="Refresh reports" aria-busy={officialFeedState === 'loading'}
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-60">
+              <RefreshCw size={16} aria-hidden="true" className={officialFeedState === 'loading' ? 'motion-safe:animate-spin' : undefined} />
+              <span className="hidden xl:inline">Refresh</span>
             </button>
           )}
+          <span aria-hidden="true" className="mx-2 hidden h-5 w-px bg-line-2 sm:block" />
           <ThemeToggle compact />
           <NotificationsPopover unread={unread} />
-          <button type="button" onClick={() => setMobileNav(true)} aria-label="Open account and workspace menu" className="hidden shrink-0 rounded-full sm:block"><Avatar name={ctx.user.name} size={32} /></button>
+          <button type="button" onClick={() => setMobileNav(true)} aria-label="Open account and workspace menu" className="ml-2 hidden shrink-0 rounded-full sm:block"><Avatar name={ctx.user.name} size={32} /></button>
         </header>
         {preview && <p role="status" className="border-b border-[#d9a40b]/20 bg-[#d9a40b]/10 px-4 py-2 text-center text-xs font-semibold text-ink-2">Local preview mode · no account is signed in and changes are not saved</p>}
         {!preview && (ctx.role === 'admin' || ctx.role === 'official') && officialFeedState === 'error' && <p role="alert" className="px-5 py-2 text-sm text-danger">Could not load resident reports. Use Refresh reports to retry.</p>}
@@ -354,24 +358,11 @@ function Shell({ preview, onExit, onResident, onBack, backLabel, onSignOut }: { 
   )
 }
 
-function PrimaryNavDock({ items, page, onNavigate }: { items: typeof NAV; page: Page; onNavigate: (page: Page) => void }) {
-  const handleMove = (event: PointerEvent<HTMLElement>) => {
-    if (event.pointerType !== 'mouse' || event.buttons) return
-    const positions = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-dock-item]'), button => {
-      const { left, width } = button.getBoundingClientRect()
-      return { button, center: left + width / 2 }
-    })
-    if (!positions.length) return
-    const spacing = positions.length > 1 ? (positions[positions.length - 1].center - positions[0].center) / (positions.length - 1) : 72
-    const reach = Math.max(1, spacing * 2)
-    applyDockMotion(event.currentTarget, positions.map(({ button, center }) => ({ item: button, distance: Math.abs(event.clientX - center) / reach })), 4, .12)
-  }
-  const reset = (event: PointerEvent<HTMLElement>) => resetDockMotion(event.currentTarget)
-
-  return <nav aria-label="Primary workspace navigation" onPointerMove={handleMove} onPointerLeave={reset} onPointerCancel={reset}
-    className="staff-nav-dock mx-auto hidden items-center gap-0.5 rounded-full border border-line bg-surface/90 p-1 backdrop-blur-md lg:flex">
-    {items.map(item => <button type="button" key={item.page} data-dock-item aria-current={page === item.page ? 'page' : undefined} onClick={() => onNavigate(item.page)} className={cx('rounded-full px-3 py-2 text-xs whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent xl:px-4', page === item.page ? 'bg-accent font-semibold text-accent-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink')}>
-      <span className="staff-dock-label block">{item.label}</span>
+function PrimaryNav({ items, page, onNavigate }: { items: typeof NAV; page: Page; onNavigate: (page: Page) => void }) {
+  return <nav aria-label="Primary workspace navigation" className="ml-6 hidden h-full gap-4 lg:flex xl:ml-10 xl:gap-7">
+    {items.map(item => <button type="button" key={item.page} aria-current={page === item.page ? 'page' : undefined} onClick={() => onNavigate(item.page)}
+      className="border-b-2 border-transparent pt-0.5 text-[13px] font-medium whitespace-nowrap text-ink-2 transition-colors hover:border-line-2 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-[current=page]:border-blue-600 aria-[current=page]:text-blue-700 dark:aria-[current=page]:border-blue-400 dark:aria-[current=page]:text-blue-400">
+      {item.label}
     </button>)}
   </nav>
 }

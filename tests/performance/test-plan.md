@@ -14,4 +14,4 @@
 
 At expected load, target average/p95 below 750/1,500 ms for queue reads and 1,000/2,000 ms for submissions, with HTTP failures below 1% and business correctness at least 99% per operation. Confirm the proposed 10-VU ceiling and 25 total write attempts before proceeding. The script caps expected-load writes at 20 per run; the operator enforces the budget across runs. Stop on wrong scope, unexpected writes, rate limiting, or the failure conditions in Part 4.
 
-See [Parts 1–6 of the full lab report](../../lab-10-answer.md) for prerequisites, detailed safety and recovery criteria, and execution commands. No live staging runs have been completed.
+See [Parts 1–6 of the full lab report](../../docs/performance/lab-10-answer.md) for prerequisites, detailed safety and recovery criteria, and execution commands. No live staging runs have been completed.

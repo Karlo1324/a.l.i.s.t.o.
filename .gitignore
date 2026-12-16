@@ -1,8 +1,8 @@
+# Dependencies and build output
 node_modules/
 dist/
 build/
 .cache/
-.env*
 .vite/
 vite.config.*.timestamp-*
 *.tsbuildinfo
@@ -11,16 +11,12 @@ logs/
 *.log
 .claude-replay.*
 .tmp-*
-
-
-
-# Node.js
-node_modules/
-dist/
+# OS metadata
+.DS_Store
+Thumbs.db
 
 # Environment variables and secrets
-.env
-.env.*
+.env*
 !.env.example
 
 # Python virtual environment

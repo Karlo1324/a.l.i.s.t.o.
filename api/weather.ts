@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { withApiMiddleware } from '../server/middleware.ts'
+import { withApiMiddleware } from '../server/http/middleware.ts'
+import { bearerToken } from '../server/auth/token.ts'
 
 type Area = { barangay_id: string; barangay_name: string; municipality: string; province: string; region?: string }
 type WeatherResult = {
@@ -100,10 +101,9 @@ async function weather(req: IncomingMessage, res: ServerResponse) {
     res.setHeader('Allow', 'GET')
     return send(res, 405, { message: 'Use GET.' })
   }
-  const authorization = req.headers.authorization
-  if (typeof authorization !== 'string' || !/^Bearer \S+$/i.test(authorization) || authorization.length > 16_384) {
-    return send(res, 401, { message: 'Sign in to view your barangay forecast.' })
-  }
+  let authorization: string
+  try { authorization = `Bearer ${bearerToken(req.headers.authorization)}` }
+  catch { return send(res, 401, { message: 'Sign in to view your barangay forecast.' }) }
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
   if (!url || !key) return send(res, 503, { message: fallbackMessage })

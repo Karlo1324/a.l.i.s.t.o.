@@ -1,6 +1,6 @@
-import { withApiMiddleware } from '../server/middleware.ts'
+import { withApiMiddleware } from '../server/http/middleware.ts'
 import { createClient } from '@supabase/supabase-js'
-import { createOperationsHandler } from '../server/operations.ts'
+import { createOperationsHandler } from '../server/operations/operations.ts'
 
 let handler: ReturnType<typeof createOperationsHandler> | undefined
 

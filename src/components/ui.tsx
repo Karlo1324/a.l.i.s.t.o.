@@ -36,6 +36,26 @@ export function Wordmark({ size = 36, sub = true, variant }: { size?: number; su
 
 /* ---------- Pills & badges ---------- */
 
+const badgeMeta = { ...STATUSES, ...PRIORITIES }
+const badgeColors: Record<Status | Priority, string> = {
+  pending: 'bg-slate-600',
+  review: 'bg-violet-700',
+  verified: 'bg-cyan-800',
+  assigned: 'bg-blue-700',
+  progress: 'bg-orange-700',
+  resolved: 'bg-emerald-700',
+  rejected: 'bg-rose-700',
+  critical: 'bg-red-700',
+  high: 'bg-orange-700',
+  medium: 'bg-amber-400 text-slate-950',
+  low: 'bg-sky-700',
+}
+
+export function IncidentBadge({ value }: { value: Status | Priority }) {
+  const { label } = badgeMeta[value]
+  return <span data-incident-badge={value} className={cx('inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold', value !== 'medium' && 'text-white', badgeColors[value])}>{label}</span>
+}
+
 const tint = (c: string, pct = 14) => `color-mix(in srgb, ${c} ${pct}%, transparent)`
 const ink = (c: string) => `color-mix(in srgb, ${c} 78%, var(--ink))`
 
@@ -82,13 +102,14 @@ export function CategoryIcon({ category, size = 40, rounded = 'xl', solid = fals
   const Icon = c.icon
   return (
     <span
+      data-category={category}
       className={cx('category-icon relative inline-flex shrink-0 items-center justify-center overflow-hidden border', rounded === 'full' ? 'rounded-full' : '')}
       style={{
         width: size, height: size, borderRadius: rounded === 'xl' ? size * 0.28 : undefined,
-        background: c.color,
-        borderColor: tint('#ffffff', 42),
-        color: '#fff',
-        boxShadow: `0 6px 14px ${tint(c.color, 32)}`,
+        background: `var(--category-fill, ${c.color})`,
+        borderColor: `var(--category-border, ${tint('#ffffff', 42)})`,
+        color: 'var(--category-ink, #fff)',
+        boxShadow: `var(--category-shadow, 0 6px 14px ${tint(c.color, 32)})`,
       }}
     >
       <span className="category-icon-ring absolute inset-[16%] rounded-full border" style={{ borderColor: tint('#ffffff', 34) }} />

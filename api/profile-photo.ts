@@ -1,6 +1,6 @@
-import { withApiMiddleware } from '../server/middleware.ts'
-import { createProfilePhotoHandler } from '../server/profilePhotos.ts'
-import { createProfilePhotoServices } from '../server/profilePhotoServices.ts'
+import { withApiMiddleware } from '../server/http/middleware.ts'
+import { createProfilePhotoHandler } from '../server/profiles/profilePhotos.ts'
+import { createProfilePhotoServices } from '../server/profiles/profilePhotoServices.ts'
 
 let handler: ReturnType<typeof createProfilePhotoHandler> | undefined
 

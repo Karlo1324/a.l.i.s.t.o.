@@ -1,34 +1,22 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { withApiMiddleware } from '../server/middleware.ts'
+import { withApiMiddleware } from '../server/http/middleware.ts'
+import { authorizeStaff } from '../server/auth/staff.ts'
+import { sendJson } from '../server/http/response.ts'
+import { queryDuplicateModel } from '../server/ml/duplicates.ts'
+
+type PhotoPair = { candidate_id: string; exact_match: boolean; distance: number | null }
+type TextCandidate = { candidate_id: string; score: number; text_similarity: number; distance_m: number; hours_apart: number }
 
 const unavailable = { message: 'ML duplicate detection is unavailable. Nearby suggestions are still shown.' }
 
 async function duplicates(req: IncomingMessage & { body?: unknown }, res: ServerResponse) {
-  const send = (status: number, body: unknown) => {
-    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
-    res.end(JSON.stringify(body))
-  }
+  const send = (status: number, body: unknown) => sendJson(res, status, body)
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST')
     return send(405, { message: 'Use POST.' })
   }
-  const authorization = req.headers.authorization
-  if (!authorization || !/^Bearer \S+$/i.test(authorization)) return send(401, { message: 'Staff sign-in is required.' })
-
-  const { ALISTO_ML_URL, ALISTO_ML_SECRET } = process.env
-  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
-  const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
-
-  if (!url || !key || !ALISTO_ML_URL || !ALISTO_ML_SECRET) return send(503, unavailable)
-
+  const { headers, url } = await authorizeStaff(req.headers.authorization, 'duplicates')
   try {
-    const profile = await fetch(new URL('/rest/v1/rpc/current_staff_profile', url), {
-      method: 'POST', headers: { authorization, apikey: key }, redirect: 'error', signal: AbortSignal.timeout(5000),
-    })
-    if (profile.status >= 500) return send(503, unavailable)
-    if (!profile.ok) return send(403, { message: 'An active staff account is required.' })
-    const staff = await profile.json()
-    if (!(Array.isArray(staff) ? staff[0]?.id : staff?.id)) return send(403, { message: 'An active staff account is required.' })
 
     const limit = 128 * 1024
     let body = req.body
@@ -61,15 +49,38 @@ async function duplicates(req: IncomingMessage & { body?: unknown }, res: Server
     }
     const fields = ({ id, category, title, description, latitude, longitude, created_at, status }: typeof input.report) =>
       ({ id, category, title, description, latitude, longitude, created_at, status })
-    const response = await fetch(new URL('/functions/v1/incident-assist', ALISTO_ML_URL), {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-ML-Secret': ALISTO_ML_SECRET },
-      body: JSON.stringify({ task: 'duplicate', input: { report: fields(input.report), candidates: input.candidates.map(fields), max_distance_m: input.max_distance_m, time_window_hours: 24 } }),
-      redirect: 'error', signal: AbortSignal.timeout(8000),
-    })
-    if (!response.ok) return send(503, unavailable)
-    const result = await response.json()
-    if (!Array.isArray(result?.suggestion?.candidates)) return send(503, unavailable)
-    return send(200, { candidates: result.suggestion.candidates })
+    const id = input.report.id
+    if (input.report_id !== undefined && input.report_id !== id) return send(400, { message: 'Report IDs must match.' })
+    const radius = input.max_distance_m
+    const textInput = { report: fields(input.report), candidates: input.candidates.map(fields), max_distance_m: radius, time_window_hours: 24 }
+
+    const rpc = async (name: string) => {
+      const response = await fetch(new URL(`/rest/v1/rpc/${name}`, url), {
+        method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_report_id: id }), redirect: 'error', signal: AbortSignal.timeout(7000),
+      })
+      if (!response.ok) throw new Error('Photo check unavailable')
+      return response.json()
+    }
+    const [text, photos, coverage] = await Promise.all([
+      queryDuplicateModel(textInput), rpc('report_photo_matches').catch(() => null),
+      rpc('report_photo_coverage').catch(() => undefined),
+    ])
+    const matches: PhotoPair[] = Array.isArray(photos) ? photos : []
+    const status = !Array.isArray(photos) || coverage === undefined ? 'unavailable'
+      : coverage === null && !matches.length ? 'no_photos' : coverage === true && matches.length < 50 ? 'ready' : 'incomplete'
+    const candidates = text?.filter((value): value is TextCandidate => {
+      const c = value as Partial<TextCandidate> | null
+      return typeof c?.candidate_id === 'string' && typeof c.score === 'number' && c.score >= 0 && c.score <= 1 && Number.isFinite(c.distance_m)
+    }).map(candidate => {
+      const pair = matches.find(p => p.candidate_id === candidate.candidate_id)
+      if (!pair || !Number.isFinite(candidate.text_similarity) || !Number.isFinite(candidate.hours_apart)) return candidate
+      const photo = pair.exact_match ? 1 : 1 - (pair.distance ?? 64) / 64
+      const score = .4 * photo + .25 * candidate.text_similarity + .25 * Math.max(0, 1 - candidate.distance_m / radius)
+        + .1 * Math.max(0, 1 - candidate.hours_apart / 24)
+      return { ...candidate, photo_score: photo, original_score: candidate.score, score: Math.round(score * 10000) / 10000 }
+    }) ?? null
+    return send(200, { candidates, photo_matches: matches, photo_status: status })
   } catch {
     return send(503, unavailable)
   }

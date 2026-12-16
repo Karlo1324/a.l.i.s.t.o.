@@ -1,7 +1,8 @@
+import hmac
 import os
 from typing import Any, Dict, Literal, Optional
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+
 from pydantic import BaseModel, Field
 
 from location_validation import validate_location
@@ -11,15 +12,11 @@ from photo_assistance import analyze_photo
 from broadcast_drafting import draft_broadcast
 
 API_SECRET = os.getenv("ALISTO_ML_SECRET", "")
+MIN_SECRET_LENGTH = 32
 
 app = FastAPI(title="A.L.I.S.T.O. Incident Assist ML Service", version="2026-01-01")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["*"],
-)
+
 
 
 class IncidentAssistRequest(BaseModel):
@@ -39,7 +36,9 @@ def incident_assist(
     req: IncidentAssistRequest,
     x_ml_secret: Optional[str] = Header(default=None),
 ) -> Dict[str, Any]:
-    if API_SECRET and x_ml_secret != API_SECRET:
+    if len(API_SECRET) < MIN_SECRET_LENGTH or not API_SECRET.isascii() or not API_SECRET.isprintable():
+        raise HTTPException(status_code=503, detail="ML service secret is not configured securely.")
+    if not x_ml_secret or not x_ml_secret.isascii() or not hmac.compare_digest(x_ml_secret, API_SECRET):
         raise HTTPException(status_code=401, detail="Unauthorized ML service request.")
 
     handlers = {

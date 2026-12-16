@@ -6,8 +6,9 @@ import type { AuditEntry } from '../data/records'
 import { cx, fmtDateTime, fmtTime, timeAgo } from '../lib/format'
 import { useStore } from '../store'
 import { downloadCSV, PageHeader, Tabs, useAdmin } from './common'
+import { SecurityAudit } from './SecurityAudit'
 
-type Tab = 'notifications' | 'history' | 'audit'
+type Tab = 'notifications' | 'history' | 'audit' | 'security'
 const TYPES: { v: AuditEntry['type'] | 'all'; l: string }[] = [
   { v: 'all', l: 'All' },
   { v: 'auth', l: 'Authentication' },
@@ -22,6 +23,7 @@ export function ActivityPage() {
   const ctx = useAdmin()
   const { staffNotifs, markStaffRead, incidents, audit, toast, getIncident } = useStore()
   const canAudit = ctx.role === 'admin' || ctx.role === 'official'
+  const canViewSecurity = ctx.role === 'admin' && !!ctx.token
   const [tab, setTab] = useState<Tab>(ctx.param === 'audit' && canAudit ? 'audit' : 'notifications')
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [type, setType] = useState<AuditEntry['type'] | 'all'>('all')
@@ -57,7 +59,8 @@ export function ActivityPage() {
         tabs={[
           { value: 'notifications', label: 'Notifications', count: staffNotifs.filter((n) => !n.read).length },
           { value: 'history', label: 'Activity history' },
-          ...(canAudit ? [{ value: 'audit' as const, label: 'Audit logs', count: audit.length }] : []),
+          ...(canAudit ? [{ value: 'audit' as const, label: 'Session logs', count: audit.length }] : []),
+          ...(canViewSecurity ? [{ value: 'security' as const, label: 'Security audit' }] : []),
         ]}
       />
       <div className="mt-5">
@@ -145,6 +148,7 @@ export function ActivityPage() {
           </div>
         )}
 
+        {tab === 'security' && canViewSecurity && <SecurityAudit token={ctx.token} />}
         {tab === 'audit' && canAudit && (
           <div className="rounded-[26px] border border-line bg-surface">
             <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
@@ -208,7 +212,7 @@ export function ActivityPage() {
               </table>
               {logs.length === 0 && <EmptyState icon={ScrollText} title="No matching entries" />}
             </div>
-            <div className="border-t border-line px-5 py-3 text-[12px] text-ink-3">Activity is stored only in memory and clears on refresh. No server audit service is connected.</div>
+            <div className="border-t border-line px-5 py-3 text-[12px] text-ink-3">Session logs are stored in memory and clear on refresh.</div>
           </div>
         )}
       </div>
