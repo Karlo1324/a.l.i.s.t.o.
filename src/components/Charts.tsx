@@ -133,7 +133,7 @@ export function BarChart({ data, labels, color = 'var(--accent)', height = 220, 
         return (
           <g key={i} onMouseEnter={() => setHover(i)}>
             <rect x={pad.l + i * bw} y={0} width={bw} height={H} fill="transparent" />
-            <rect x={x} y={y(v)} width={bw * 0.6} height={Math.max(0, y(0) - y(v))} rx={Math.min(7, bw * 0.2)} fill={color} opacity={active ? 1 : 0.35} className="transition-opacity" />
+            <rect x={x} y={y(v)} width={bw * 0.6} height={Math.max(0, y(0) - y(v))} rx={Math.min(7, bw * 0.2)} fill={color} opacity={active || (hover === null && !highlightLast) ? 1 : 0.35} className="transition-opacity" />
             {active && (
               <text x={x + bw * 0.3} y={y(v) - 6} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--ink)">
                 {v}

@@ -87,8 +87,8 @@ export function ProfileBarangaySettings({ token, role = 'Responder / Official' }
   }
 
   return (
-    <section className="rounded-2xl bg-surface p-4 ring-1 ring-line">
-      <div className="mb-6 overflow-hidden rounded-[22px] bg-[#0b1530] text-white shadow-card">
+    <section className="@container rounded-2xl bg-surface p-4 ring-1 ring-line">
+      <div className="mb-6 overflow-hidden rounded-[22px] bg-linear-to-br from-[#141a45] to-[#1b3a73] text-white shadow-card">
         <div className="relative p-5 sm:p-6">
           <div className="absolute -right-10 -top-12 size-44 rounded-full border border-white/10" />
           <div className="absolute -right-2 -top-4 size-28 rounded-full border border-white/10" />
@@ -116,14 +116,14 @@ export function ProfileBarangaySettings({ token, role = 'Responder / Official' }
       <div className="mb-6 border-b border-line pb-6">
         <h3 className="font-semibold">Your profile</h3>
         <p className="mt-1 text-sm text-ink-2">Choose the name officials and residents should see.</p>
-        <form onSubmit={saveProfile} className="mt-4 grid w-full min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <form onSubmit={saveProfile} className="mt-4 grid w-full min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
           <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-ink-2">Full name
             <TextInput className="w-full min-w-0" required minLength={2} maxLength={80} value={profile.full_name} onChange={event => setProfile(value => ({ ...value, full_name: event.target.value }))} placeholder="Your full name" disabled={profileBusy} />
           </label>
           <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-ink-2"><span>Nickname <span className="font-normal text-ink-3">(optional)</span></span>
             <TextInput className="w-full min-w-0" maxLength={40} value={profile.nickname} onChange={event => setProfile(value => ({ ...value, nickname: event.target.value }))} placeholder="How colleagues can call you" disabled={profileBusy} />
           </label>
-          <div className="flex min-w-0 flex-wrap items-center gap-3 lg:col-span-2"><Button type="submit" loading={profileBusy} disabled={profile.full_name.trim().length < 2 || profileBusy}>Save profile</Button>{profileMessage && <span className="text-sm text-ink-2" role="status">{profileMessage}</span>}</div>
+          <div className="flex min-w-0 flex-wrap items-center gap-3 @lg:col-span-2"><Button type="submit" loading={profileBusy} disabled={profile.full_name.trim().length < 2 || profileBusy}>Save profile</Button>{profileMessage && <span className="text-sm text-ink-2" role="status">{profileMessage}</span>}</div>
         </form>
       </div>
       <div className="flex items-start justify-between gap-3">

@@ -1,14 +1,10 @@
 import { defineConfig } from 'vite'
-import { residentPwa } from './resident/pwa-build.ts'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 
 export default defineConfig({
-  build: {
-    rolldownOptions: { input: { main: 'index.html', resident: 'resident/index.html' } },
-  },
-  plugins: [react(), residentPwa(), tailwindcss()],
+  plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

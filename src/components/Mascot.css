@@ -1,0 +1,93 @@
+/* Layer positions are percentages of the original artwork (937 x 1072). --look-x/y run from -1 to 1. */
+.mascot { --look-x: 0; --look-y: 0; display: block; aspect-ratio: 937 / 1072; }
+.mascot::before { content: ''; position: absolute; inset: -14% -18%; background: radial-gradient(closest-side, rgb(255 140 145 / .42), transparent); }
+.mascot :is(img, span) { display: block; }
+.mascot img { width: 100%; height: 100%; max-width: none; }
+.mascot :is(.mascot-lean, .mascot-breathe, .mascot-act) { width: 100%; height: 100%; transform-origin: 50% 100%; }
+.mascot .mascot-act { position: relative; }
+
+/* Talking: an open mouth replaces the smile and flaps in an uneven, speech-like rhythm. */
+.mascot-talk { position: absolute; top: 44.4%; left: 45.6%; width: 11%; height: auto; aspect-ratio: 100 / 80; opacity: 0; transform-origin: 50% 20%; }
+.mascot[data-talking] .mascot-talk { opacity: 1; }
+.mascot[data-talking] .mascot-mouth { opacity: 0; }
+
+/* Head turn: the body leans, the face slides further, and the helmet follows a beat later. */
+.mascot-lean {
+  transform: translateX(calc(var(--look-x) * 2.5%)) rotate(calc(var(--look-x) * 4deg)) skewX(calc(var(--look-x) * -3deg)) scaleY(calc(1 - var(--look-y) * .02));
+  transition: transform 520ms cubic-bezier(.25, 1.35, .45, 1);
+}
+.mascot-face {
+  position: absolute; inset: 0;
+  translate: calc(var(--look-x) * 3.4%) calc(var(--look-y) * 2.2%);
+  transition: translate 280ms cubic-bezier(.25, 1.2, .45, 1);
+}
+.mascot-helmet {
+  position: absolute; top: 0; left: 17.61%; width: 65.1%; height: 33.02%;
+  transform-origin: 50% 90%;
+  transform: translate(calc(var(--look-x) * 1.4%), calc(var(--look-y) * 1.5%)) rotate(calc(var(--look-x) * 2.2deg));
+  transition: transform 640ms cubic-bezier(.25, 1.5, .45, 1) 60ms;
+}
+.mascot-helmet img { transform-origin: 50% 90%; }
+
+.mascot-eye {
+  position: absolute; top: 37.22%; left: 37.35%; width: 5.87%; height: 9.42%;
+  translate: calc(var(--look-x) * 30%) calc(var(--look-y) * 16%);
+  transition: translate 130ms ease-out, scale 110ms ease-in-out;
+}
+.mascot-eye + .mascot-eye { left: 59.12%; }
+.mascot-mouth { position: absolute; top: 45.06%; left: 46.42%; width: 9.39%; height: 4.48%; transition: scale 220ms cubic-bezier(.3, 1.6, .5, 1), translate 220ms ease; }
+
+.mascot[data-eyes='shut'] .mascot-eye, .mascot[data-eyes='peek'] .mascot-eye:first-child { scale: 1.15 .09; }
+.mascot[data-eyes='shut'] .mascot-mouth { scale: .7 .8; }
+.mascot[data-mood='upset'] .mascot-mouth { scale: .9 -.9; translate: 0 18%; }
+.mascot[data-mood='busy'] .mascot-mouth { scale: 1.3 1.4; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-breathe { animation: mascot-breathe 2.9s ease-in-out infinite; }
+  .mascot[data-mood='busy'] .mascot-breathe { animation: mascot-bounce 460ms ease-in-out infinite; }
+  .mascot-helmet { animation: mascot-helmet 2.9s ease-in-out 180ms infinite; }
+  .mascot[data-talking] .mascot-talk { animation: mascot-talk 840ms ease-in-out infinite; }
+  .mascot-eye img { animation: mascot-blink 5.3s linear infinite; }
+}
+@keyframes mascot-talk {
+  0%, 100% { transform: scale(.8, .28); }
+  12% { transform: scale(1, 1); }
+  24% { transform: scale(.86, .4); }
+  36% { transform: scale(.72, .95); }
+  50% { transform: scale(1.02, .5); }
+  63% { transform: scale(.9, 1.08); }
+  76% { transform: scale(.78, .32); }
+  88% { transform: scale(1, .78); }
+}
+@keyframes mascot-breathe {
+  0%, 100% { transform: rotate(-.7deg) scale(1.012, .985); }
+  50% { transform: rotate(.7deg) scale(.988, 1.022); }
+}
+@keyframes mascot-helmet {
+  0%, 100% { translate: 0 .8%; }
+  50% { translate: 0 -2.4%; }
+}
+@keyframes mascot-bounce {
+  0%, 100% { transform: scale(1.04, .94); }
+  50% { transform: translateY(-4%) scale(.97, 1.04); }
+}
+@keyframes mascot-blink {
+  0%, 41%, 44%, 90%, 92.6%, 95.4%, 100% { transform: none; }
+  42.5%, 91.3%, 94% { transform: scale(1.12, .07); }
+}
+
+/* Speech bubble: in the page flow on phones, beside his head on wide screens. */
+.tip-bubble { position: relative; opacity: 0; scale: .4; transform-origin: 100% 50%; transition: opacity 220ms ease, scale 260ms ease-in; }
+.tip-bubble[data-open] { opacity: 1; scale: 1; transition: opacity 160ms ease, scale 420ms cubic-bezier(.25, 1.6, .45, 1); }
+.tip-bubble::after { content: ''; position: absolute; top: 50%; right: -7px; width: 18px; height: 18px; border-radius: 4px; background: inherit; rotate: 45deg; }
+@container (min-width: 56rem) {
+  .tip-bubble {
+    --mascot-edge: calc(min(62dvh, 40cqw) * .82 - 3cqw + 1.5rem);
+    transform-origin: 0 calc(100% - 36px);
+    position: absolute; bottom: 14dvh; left: var(--mascot-edge); width: min(19rem, 50cqw - var(--mascot-edge));
+  }
+  .tip-bubble::after { top: auto; right: auto; bottom: 28px; left: -7px; }
+}
+/* Fixed variant for scenes where he always stands to the left of the bubble. */
+.tip-bubble-left { transform-origin: 0 60%; }
+.tip-bubble-left::after { top: 56%; right: auto; left: -7px; }

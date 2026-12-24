@@ -1,4 +1,5 @@
 
+import { useState } from 'react'
 import { ArrowRight, MapPin, Phone, RotateCcw, Sparkles, Users } from 'lucide-react'
 import { MapView } from '../components/Map'
 import { AIBadge, Avatar, Button, CategoryTag, PriorityPill, StatusPill } from '../components/ui'
@@ -13,6 +14,7 @@ export function IncidentDrawer({ incident, onClose }: { incident: Incident | nul
   const ctx = useAdmin()
   const { toast, refreshOfficialFeed } = useStore()
   const inc = incident
+  const [reopening, setReopening] = useState(false)
 
   return (
     <Drawer
@@ -62,7 +64,7 @@ export function IncidentDrawer({ incident, onClose }: { incident: Incident | nul
                 <span className="flex min-w-0 items-start gap-1.5">
                   <MapPin size={14} className="mt-0.5 shrink-0" />
                   <span className="min-w-0 break-words">
-                    {inc.address}, {inc.purok.split(' · ')[0]}
+                    {[inc.address, inc.purok.split(' · ')[0]].filter(Boolean).join(', ') || 'Location not set'}
                   </span>
                 </span>
               </div>
@@ -293,7 +295,9 @@ export function IncidentDrawer({ incident, onClose }: { incident: Incident | nul
                 variant="secondary"
                 className="flex-1"
                 icon={RotateCcw}
+                loading={reopening}
                 onClick={async () => {
+                  setReopening(true)
                   try {
                     const { updateStaffReport } = await import('../lib/staffAuth')
                     await updateStaffReport(ctx.token, { reportId: inc.id, action: 'reopen' })
@@ -301,6 +305,8 @@ export function IncidentDrawer({ incident, onClose }: { incident: Incident | nul
                     toast('Incident reopened', 'success')
                   } catch (error) {
                     toast(error instanceof Error ? error.message : 'Could not reopen this report.', 'danger')
+                  } finally {
+                    setReopening(false)
                   }
                 }}
               >

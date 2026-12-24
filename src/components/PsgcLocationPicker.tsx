@@ -148,8 +148,8 @@ export function PsgcLocationPicker({ onChange, resetKey = 0 }: {
   }, [resetKey, onChange])
 
   return (
-    <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+    <div className="@container space-y-3">
+      <div className="grid gap-3 @lg:grid-cols-2">
         <LocationSelect label="Region" value={regionCode} options={regions} loading={loadingRegions} onChange={value => {
           setRegionCode(value)
           setProvinceCode('')

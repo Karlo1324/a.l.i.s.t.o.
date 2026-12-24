@@ -17,8 +17,6 @@ Support profile photos for residents and staff: let users select and replace a p
 
 - `src/components/ProfilePhotoEditor.tsx` — photo picker, crop modal, drag/zoom, JPEG compression, and upload.
 - `src/lib/profilePhotoCache.ts` — shared in-memory cache of authenticated profile-photo blob URLs.
-- `src/resident/Profile.tsx` — resident profile photo control and compact layout.
-- `src/resident/Home.tsx` — profile-photo display in the resident Home card and ID modal.
 - `api/profile-photo.ts` — profile-photo API endpoint.
 - `server/profiles/profilePhotos.ts` and `server/profiles/profilePhotoServices.ts` — authenticated private photo links and storage services.
 - `supabase/migrations/202612060006_private_profile_photos.sql` — database schema for profile-photo metadata.

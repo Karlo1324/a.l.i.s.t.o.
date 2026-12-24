@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Camera, Minus, Plus, X } from 'lucide-react'
 import { cacheUploadedProfilePhoto, getCachedProfilePhoto, loadProfilePhoto } from '../lib/profilePhotoCache'
 
@@ -170,7 +171,8 @@ export function ProfilePhotoEditor({ token, name, size = 72, compact = false }: 
       </div>}
     </div>
     {message && <p role="status" className="mt-1 text-xs text-ink-2">{message}</p>}
-    {photo && <div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4" onMouseDown={event => { if (event.target === event.currentTarget && !busy) closeEditor() }}>
+    {/* Glass cards are containing blocks for fixed children, so the dialog must sit outside them. */}
+    {photo && createPortal(<div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4" onMouseDown={event => { if (event.target === event.currentTarget && !busy) closeEditor() }}>
       <section role="dialog" aria-modal="true" aria-labelledby="profile-photo-title" className="w-full max-w-md rounded-2xl bg-surface p-5 text-ink shadow-2xl">
         <header className="mb-4 flex items-center justify-between gap-3">
           <div><h2 id="profile-photo-title" className="text-lg font-semibold">Adjust profile photo</h2><p className="text-xs text-ink-3">Drag to position · zoom to crop</p></div>
@@ -180,8 +182,8 @@ export function ProfilePhotoEditor({ token, name, size = 72, compact = false }: 
           <img src={photo.url} alt="Photo crop preview" draggable={false} className="pointer-events-none absolute max-w-none select-none" style={{ width: `${geometry.width / cropSize * 100}%`, height: `${geometry.height / cropSize * 100}%`, left: `${geometry.x / cropSize * 100}%`, top: `${geometry.y / cropSize * 100}%` }} />
         </div>
         <div className="mx-auto mt-4 flex max-w-xs items-center gap-3"><Minus size={16} /><input aria-label="Zoom" type="range" min="1" max="3" step="0.01" value={zoom} onChange={event => setZoomLevel(Number(event.target.value))} className="w-full accent-accent" /><Plus size={16} /></div>
-        <div className="mt-5 flex justify-end gap-2"><button type="button" disabled={busy} onClick={closeEditor} className="rounded-lg border border-line-2 px-4 py-2 text-sm font-medium disabled:opacity-50">Cancel</button><button type="button" disabled={busy} onClick={() => void savePhoto()} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Saving…' : 'Save photo'}</button></div>
+        <div className="mt-5 flex justify-end gap-2"><button type="button" disabled={busy} onClick={closeEditor} className="rounded-lg border border-line-2 px-4 py-2 text-sm font-medium disabled:opacity-50">Cancel</button><button type="button" disabled={busy} onClick={() => void savePhoto()} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink disabled:opacity-60">{busy ? 'Saving…' : 'Save photo'}</button></div>
       </section>
-    </div>}
+    </div>, inputRef.current?.closest('.staff-workspace') ?? document.body)}
   </div>
 }

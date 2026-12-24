@@ -34,7 +34,7 @@ export function LoginPage({ children, onBack, backLabel = 'Back', actions }: {
   return (
     <div className="staff-workspace @container/sign-in relative flex min-h-full flex-col bg-bg">
       <header className="pointer-events-none z-10 flex items-center justify-between gap-4 px-4 py-3 sm:px-6 @4xl/sign-in:absolute @4xl/sign-in:inset-x-0 @4xl/sign-in:top-0 @4xl/sign-in:px-6 @4xl/sign-in:py-5">
-        <button type="button" onClick={onBack} className="pointer-events-auto flex h-9 items-center gap-2 rounded-full border border-line-2 bg-surface px-3 text-sm font-medium text-ink-2 hover:bg-surface-2 dark:@4xl/sign-in:border-white/20 dark:@4xl/sign-in:bg-slate-950/50 dark:@4xl/sign-in:text-white dark:@4xl/sign-in:hover:bg-slate-950/80">
+        <button type="button" onClick={onBack} className="pointer-events-auto flex h-11 items-center gap-2 rounded-full border border-line-2 bg-surface px-3 text-sm font-medium text-ink-2 hover:bg-surface-2 dark:@4xl/sign-in:border-white/20 dark:@4xl/sign-in:bg-slate-950/50 dark:@4xl/sign-in:text-white dark:@4xl/sign-in:hover:bg-slate-950/80">
           <ArrowLeft size={16} aria-hidden="true" /> {backLabel}
         </button>
         {actions && <div className="pointer-events-auto">{actions}</div>}

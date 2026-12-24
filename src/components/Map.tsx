@@ -178,9 +178,9 @@ export function MapView({ markers = [], selectedId, renderIncidentCard, onSelect
         {locating ? 'Finding your current location…' : locationError}
         {locationError && <button type="button" className="ml-2 font-semibold text-accent" onClick={locate}>Try again</button>}
       </div>}
-      <div className="pointer-events-none absolute bottom-0 left-0 z-[2] max-w-[55%] bg-white/90 px-1.5 py-0.5 text-[9px] leading-tight text-slate-700">
-        {routeTo ? 'Direct line, not road directions' : ''}{hazard ? ' · Flood layer unavailable' : ''}
-      </div>
+      {(routeTo || hazard) && <div className="pointer-events-none absolute bottom-0 left-0 z-[2] max-w-[55%] bg-white/90 px-1.5 py-0.5 text-[9px] leading-tight text-slate-700">
+        {[routeTo && 'Direct line, not road directions', hazard && 'Flood layer unavailable'].filter(Boolean).join(' · ')}
+      </div>}
       {tileError && <div role="status" className="absolute inset-x-3 top-1/2 z-[3] mx-auto max-w-sm rounded-xl bg-surface p-3 text-center text-sm shadow-pop">
         Map tiles could not load. Check your connection.
         <button type="button" className="ml-2 font-semibold text-accent" onClick={() => { setTileError(false); setRetry((n) => n + 1) }}>Retry</button>

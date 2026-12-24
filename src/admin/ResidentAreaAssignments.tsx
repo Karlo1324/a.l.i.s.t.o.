@@ -136,13 +136,13 @@ export function ResidentAreaAssignments({ showPicker = false }: { showPicker?: b
         >
           {requestError && <p className="mb-3 text-sm text-danger" role="alert">{requestError}</p>}
           {loadingRequests ? <p className="py-3 text-sm text-ink-2" role="status">Loading pending requests…</p>
-            : requests.length === 0 ? <EmptyState icon={MapPin} title="No pending area requests" body="Requests to join or move to your barangay will appear here." />
+            : requests.length === 0 ? !requestError && <EmptyState icon={MapPin} title="No pending area requests" body="Requests to join or move to your barangay will appear here." />
               : <div className="divide-y divide-line">
                 {requests.map(request => (
                   <div key={request.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
                     <div className="min-w-0">
                       <div className="font-semibold">{request.profile_name} <span className="text-xs font-medium uppercase text-ink-3">· {request.profile_role.toLowerCase()}</span></div>
-                      <div className="text-sm text-ink-3">{request.profile_email}</div>
+                      <div className="text-sm break-words text-ink-3">{request.profile_email}</div>
                       <div className="mt-1 text-sm text-ink-2">
                         {request.barangay_name}, {request.municipality}, {request.province} · PSGC {request.psgc_code}
                       </div>

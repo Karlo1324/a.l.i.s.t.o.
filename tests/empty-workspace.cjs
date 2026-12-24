@@ -17,23 +17,22 @@ for (const extension of ['.ts', '.tsx']) {
     }
     module._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
-    }).outputText, filename)
+    }).outputText.replaceAll('import.meta.env', '({})'), filename, 'commonjs')
   }
 }
-require.extensions['.png'] = (module, filename) => { module.exports = filename }
+require.extensions['.css'] = (module) => { module.exports = {} }
+require.extensions['.svg'] = require.extensions['.webp'] = require.extensions['.png'] = (module, filename) => { module.exports = filename }
 global.localStorage = { getItem: () => null }
 global.window = { matchMedia: () => ({ matches: false }), innerWidth: 1280, innerHeight: 900 }
 global.location = { hash: '' }
 
 const data = require('../src/data/records.ts')
-for (const key of ['INITIAL_INCIDENTS', 'INITIAL_AUDIT', 'INITIAL_RESIDENT_NOTIFS', 'INITIAL_STAFF_NOTIFS', 'RESPONDERS', 'STAFF', 'ANNOUNCEMENTS', 'LANDMARKS']) {
+for (const key of ['INITIAL_INCIDENTS', 'INITIAL_AUDIT', 'INITIAL_STAFF_NOTIFS', 'RESPONDERS', 'STAFF', 'ANNOUNCEMENTS', 'LANDMARKS']) {
   assert.equal(data[key].length, 0, `${key} must start empty`)
 }
 const { StoreProvider, useStore } = require('../src/store.tsx')
 const { AdminCtx, WORKSPACE_USERS } = require('../src/admin/common.tsx')
-const { NavCtx } = require('../src/resident/common.tsx')
 const noop = () => {}
-const nav = { stage: 'app', tab: 'home', setStage: noop, setTab: noop, push: noop, pop: noop, replace: noop, openSheet: noop }
 let currentStore
 function CaptureStore() { currentStore = useStore(); return null }
 let count = 0
@@ -42,7 +41,7 @@ function render(component, role = 'official', props = {}, param) {
   const html = renderToString(React.createElement(StoreProvider, null,
     React.createElement(CaptureStore),
     React.createElement(AdminCtx.Provider, { value: ctx },
-      React.createElement(NavCtx.Provider, { value: nav }, React.createElement(component, props)))))
+      React.createElement(component, props))))
   assert.ok(!html.includes('NaN'), 'No invalid metric values')
   assert.ok(!/Maria Santos|Dalisay|Kgd\. Ramon|2,418|112\.198/.test(html), 'No fictional operational records')
   count++
@@ -53,11 +52,6 @@ for (const [file, name] of Object.entries(adminScreens)) {
   const component = require(`../src/admin/${file}.tsx`)[name]
   for (const role of ['official', 'admin']) render(component, role)
 }
-const residentScreens = { Home: ['Home'], Profile: ['Profile', 'PersonalInfo', 'NotifSettings'], Notifications: ['Notifications'], Reports: ['MyReports'], MapScreen: ['MapScreen'], Auth: ['Login', 'Register', 'Forgot'], ReportFlow: ['ReportFlow'] }
-for (const [file, names] of Object.entries(residentScreens)) {
-  for (const name of names) render(require(`../src/resident/${file}.tsx`)[name])
-}
-render(require('../src/resident/Onboarding.tsx').Onboarding, 'official', { onLightStatus: noop })
 render(require('../src/admin/Login.tsx').StaffLogin, 'official', { onAuthenticated: noop, onExit: noop })
 render(require('../src/App.tsx').default)
 
@@ -74,35 +68,8 @@ assert.notEqual(report.id, currentStore.submitReport({ ...report }).id)
 data.INITIAL_INCIDENTS.push(report)
 render(require('../src/admin/Verification.tsx').Verification, 'official', {}, report.id)
 render(require('../src/admin/IncidentDrawer.tsx').IncidentDrawer, 'official', { incident: null, onClose: noop })
-render(require('../src/resident/Reports.tsx').ReportDetail, 'official', { id: report.id })
 report.status = 'verified'
 render(require('../src/admin/Assignment.tsx').Assignment, 'official', {}, report.id)
 render(require('../src/admin/Analytics.tsx').Analytics)
 data.INITIAL_INCIDENTS.length = 0
-// A successful login must render the account on both resident profile screens.
-const storeModule = require('../src/store.tsx')
-const originalUseStore = storeModule.useStore
-const signedInStore = { ...currentStore, signedIn: true, resident: {
-  ...data.LOCAL_RESIDENT, id: 'test-resident', name: 'Test Resident', email: 'test@example.invalid'
-} }
-try {
-  storeModule.useStore = () => signedInStore
-  const { Profile, PersonalInfo } = require('../src/resident/Profile.tsx')
-  for (const screen of [Profile, PersonalInfo]) {
-    const html = render(screen)
-    assert.match(html, /Test Resident/)
-    assert.match(html, /test@example.invalid/)
-    assert.doesNotMatch(html, /Guest workspace/)
-  }
-  const { ReportFlow } = require('../src/resident/ReportFlow.tsx')
-  const form = /type="password"/
-  assert.doesNotMatch(render(ReportFlow), form)
-  for (const sessionCheck of ['checking', 'failed', 'ready']) {
-    storeModule.useStore = () => ({ ...signedInStore, signedIn: false, sessionCheck })
-    const html = render(ReportFlow)
-    assert.doesNotMatch(html, form)
-  }
-} finally {
-  storeModule.useStore = originalUseStore
-}
 console.log(`PASS: ${count} server-render checks; empty collections; user-entered reports without fabricated AI, photos, or identity. Browser map interactions are not covered.`)

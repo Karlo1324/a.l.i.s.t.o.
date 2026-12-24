@@ -44,7 +44,7 @@ export function PhotoComparison({ source, candidate, pairs, compact = false }: {
   const [expanded, setExpanded] = useState<number | null>(null)
   const pair = pairs[index] ?? pairs[0]
   if (!pair) return null
-  const controls = 'rounded-lg border border-[#9386b5] bg-white px-2 py-1.5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50'
+  const controls = 'rounded-lg border border-[#9386b5] bg-white px-2 py-1.5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#382958] disabled:opacity-50'
   const sides = [
     { label: 'Current report', report: source, id: pair.source_image_id },
     { label: 'Matched report', report: candidate, id: pair.candidate_image_id },

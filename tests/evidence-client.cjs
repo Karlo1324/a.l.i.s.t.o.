@@ -374,9 +374,6 @@ test('empty feeds skip private photo requests and resident session lookup', asyn
 })
 
 test('photo displays expose per-report warnings as accessible status text', () => {
-  const resident = fs.readFileSync('src/resident/Reports.tsx', 'utf8')
   const official = fs.readFileSync('src/admin/IncidentDrawer.tsx', 'utf8')
-  assert.match(resident, /i\.photoLoadError && <p role="status"[^>]*>\{i\.photoLoadError\}/)
-  assert.match(resident, /inc\.photoLoadError && <p role="status"[^>]*>\{inc\.photoLoadError\}/)
   assert.match(official, /inc\.photoLoadError && <p role="status"[^>]*>\{inc\.photoLoadError\}/)
 })

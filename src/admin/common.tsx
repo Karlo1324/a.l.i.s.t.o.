@@ -1,10 +1,11 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, Lock, X, type LucideIcon } from 'lucide-react'
 import { Sparkline } from '../components/Charts'
 import { Button, IconButton } from '../components/ui'
 import type { Role } from '../data/meta'
 import { cx } from '../lib/format'
+import { useDialogFocus } from '../lib/useDialogFocus'
 
 export type Page = 'overview' | 'incidents' | 'verify' | 'assign' | 'tasks' | 'monitor' | 'analytics' | 'activity' | 'users' | 'settings'
 
@@ -44,7 +45,7 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         {eyebrow && <div className="mb-1 text-[13px] font-semibold text-ink-3">{eyebrow}</div>}
-        <h1 className="text-3xl leading-tight font-medium tracking-tight sm:text-[40px]">{title}</h1>
+        <h1 className="text-2xl leading-tight font-bold tracking-tight sm:text-[28px]">{title}</h1>
         {subtitle && <p className="mt-1 text-[15px] text-ink-2">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -54,13 +55,13 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
 
 export function Panel({ title, subtitle, action, children, className, bodyClass, icon: Icon }: { title?: ReactNode; subtitle?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; icon?: LucideIcon }) {
   return (
-    <section className={cx('staff-tilt-card flex flex-col rounded-[26px] border border-line bg-surface', className)}>
+    <section className={cx('staff-tilt-card flex flex-col rounded-[20px] border border-line bg-surface shadow-card', className)}>
       {title && (
         <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
           <div className="flex min-w-0 items-center gap-2.5">
             {Icon && <Icon size={18} className="shrink-0 text-ink-3" />}
             <div className="min-w-0">
-              <h2 className="truncate text-[16px] font-semibold tracking-tight">{title}</h2>
+              <h2 className="truncate text-lg font-bold tracking-tight">{title}</h2>
               {subtitle && <div className="truncate text-[13px] text-ink-3">{subtitle}</div>}
             </div>
           </div>
@@ -75,17 +76,17 @@ export function Panel({ title, subtitle, action, children, className, bodyClass,
 export function Kpi({ label, value, delta, good, icon: Icon, color, spark, onClick, suffix }: { label: string; value: ReactNode; delta?: string; good?: boolean; icon: LucideIcon; color: string; spark?: number[]; onClick?: () => void; suffix?: string }) {
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag onClick={onClick} className={cx('staff-tilt-card group relative overflow-hidden rounded-[26px] border border-line bg-surface p-5 text-left', onClick && 'transition hover:-translate-y-0.5 hover:shadow-float')}>
+    <Tag onClick={onClick} className={cx('staff-tilt-card group relative overflow-hidden rounded-[20px] border border-line bg-surface p-5 shadow-card text-left', onClick && 'transition hover:-translate-y-0.5 hover:shadow-float')}>
       <div className="flex items-center justify-between">
         <span className="flex h-9 w-9 items-center justify-center rounded-[11px]" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}>
           <Icon size={18} />
         </span>
         {delta && (
-          <span className={cx('rounded-full px-2 py-0.5 text-[12px] font-semibold', good ? 'bg-[#22a06b]/12 text-[#1d8a5c] dark:text-[#4ad396]' : 'bg-danger-soft text-danger')}>{delta}</span>
+          <span className={cx('rounded-full px-2 py-0.5 text-[12px] font-semibold', good ? 'bg-[#22a06b]/12 text-[#176b45] dark:text-[#4ad396]' : 'bg-danger-soft text-danger')}>{delta}</span>
         )}
       </div>
       <div className="mt-4 flex items-baseline gap-1">
-        <span className="text-[30px] leading-none font-bold tracking-tight tabular">{value}</span>
+        <span className="text-[30px] leading-none font-bold tracking-tight text-head tabular">{value}</span>
         {suffix && <span className="text-[15px] font-semibold text-ink-3">{suffix}</span>}
       </div>
       <div className="mt-1.5 text-[13px] font-medium text-ink-2">{label}</div>
@@ -98,20 +99,38 @@ export function Kpi({ label, value, delta, good, icon: Icon, color, spark, onCli
   )
 }
 
+/** Closes a popover on outside press or Escape. Returns a function that focuses its trigger. */
+function usePopoverDismiss(open: boolean, setOpen: (open: boolean) => void, ref: RefObject<HTMLDivElement | null>) {
+  const focusTrigger = () => ref.current?.querySelector('button')?.focus()
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      // Only the popover closes, not the dialog or sidebar around it.
+      e.stopPropagation()
+      setOpen(false)
+      focusTrigger()
+    }
+    document.addEventListener('mousedown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('mousedown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+  return focusTrigger
+}
+
 /** Lightweight dropdown select with popover. */
 export function Select<T extends string>({ value, onChange, options, label, icon: Icon, className, align = 'left' }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode; color?: string }[]; label?: string; icon?: LucideIcon; className?: string; align?: 'left' | 'right' }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const fn = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
-    document.addEventListener('mousedown', fn)
-    return () => document.removeEventListener('mousedown', fn)
-  }, [open])
+  const focusTrigger = usePopoverDismiss(open, setOpen, ref)
   const cur = options.find((o) => o.value === value)
   return (
     <div ref={ref} className={cx('relative', className)}>
-      <button onClick={() => setOpen(!open)} className={cx('flex h-9 w-full items-center gap-2 rounded-[11px] bg-surface px-3 text-[13px] font-medium ring-1 ring-line-2 transition hover:bg-surface-2', open && 'ring-2 ring-accent/50')}>
+      <button aria-expanded={open} onClick={() => setOpen(!open)} className={cx('flex h-9 w-full items-center gap-2 rounded-[11px] bg-surface px-3 text-[13px] font-medium ring-1 ring-line-2 transition hover:bg-surface-2', open && 'ring-2 ring-accent/50')}>
         {Icon && <Icon size={15} className="text-ink-3" />}
         {label && <span className="text-ink-3">{label}</span>}
         <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-left font-semibold">
@@ -126,6 +145,7 @@ export function Select<T extends string>({ value, onChange, options, label, icon
             <button
               key={o.value}
               onClick={() => {
+                focusTrigger()
                 onChange(o.value)
                 setOpen(false)
               }}
@@ -145,12 +165,7 @@ export function Select<T extends string>({ value, onChange, options, label, icon
 export function Menu({ trigger, items, align = 'right' }: { trigger: (open: () => void) => ReactNode; items: ({ label: string; icon?: LucideIcon; onClick: () => void; danger?: boolean } | 'sep')[]; align?: 'left' | 'right' }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const fn = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
-    document.addEventListener('mousedown', fn)
-    return () => document.removeEventListener('mousedown', fn)
-  }, [open])
+  const focusTrigger = usePopoverDismiss(open, setOpen, ref)
   return (
     <div ref={ref} className="relative" onClick={(e) => e.stopPropagation()}>
       {trigger(() => setOpen((o) => !o))}
@@ -163,6 +178,7 @@ export function Menu({ trigger, items, align = 'right' }: { trigger: (open: () =
               <button
                 key={it.label}
                 onClick={() => {
+                  focusTrigger()
                   it.onClick()
                   setOpen(false)
                 }}
@@ -180,6 +196,8 @@ export function Menu({ trigger, items, align = 'right' }: { trigger: (open: () =
 }
 
 export function Drawer({ open, onClose, children, width = 480, title }: { open: boolean; onClose: () => void; children: ReactNode; width?: number; title?: ReactNode }) {
+  const panel = useDialogFocus(open)
+  const titleId = useId()
   useEffect(() => {
     if (!open) return
     const fn = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -190,9 +208,9 @@ export function Drawer({ open, onClose, children, width = 480, title }: { open: 
   return createPortal(
     <div className="ops-drawer-root fixed inset-0 z-[90]">
       <div className="ops-drawer-backdrop absolute inset-0 animate-fade-in bg-[#060d1f]/25 backdrop-blur-[2px]" onClick={onClose} />
-      <aside className="ops-drawer-panel absolute top-2 right-2 bottom-2 flex animate-slide-in flex-col overflow-hidden rounded-[26px] bg-surface shadow-pop" style={{ width: `min(${width}px, calc(100vw - 16px))` }}>
+      <aside ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined} className="ops-drawer-panel absolute top-2 right-2 bottom-2 flex animate-slide-in flex-col overflow-hidden rounded-[26px] bg-surface shadow-pop outline-none" style={{ width: `min(${width}px, calc(100vw - 16px))` }}>
         <div className="ops-drawer-header flex items-center justify-between border-b border-line px-5 py-3.5">
-          <div className="min-w-0 flex-1 truncate text-[15px] font-semibold">{title}</div>
+          <div id={titleId} className="min-w-0 flex-1 truncate text-[15px] font-semibold">{title}</div>
           <IconButton icon={X} label="Close" size={32} onClick={onClose} className="bg-surface-2" />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
@@ -221,7 +239,7 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
   return (
     <div className="flex gap-1 border-b border-line">
       {tabs.map((t) => (
-        <button key={t.value} onClick={() => onChange(t.value)} className={cx('relative -mb-px flex items-center gap-2 px-3 py-2.5 text-[14px] font-semibold transition', value === t.value ? 'text-ink' : 'text-ink-3 hover:text-ink-2')}>
+        <button key={t.value} aria-pressed={value === t.value} onClick={() => onChange(t.value)} className={cx('relative -mb-px flex items-center gap-2 px-3 py-2.5 text-[14px] font-semibold transition', value === t.value ? 'text-accent' : 'text-ink-2 hover:text-ink')}>
           {t.label}
           {t.count !== undefined && <span className={cx('rounded-full px-1.5 py-px text-[11px] tabular', value === t.value ? 'bg-accent text-accent-ink' : 'bg-surface-3 text-ink-2')}>{t.count}</span>}
           {value === t.value && <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent" />}

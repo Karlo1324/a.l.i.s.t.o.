@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BadgeCheck, CircleCheck, Gauge, MapPin, Send, Sparkles, Users } from 'lucide-react'
-import { AIBadge, Avatar, Button, CategoryIcon, EmptyState, Field, PriorityPill, Segmented, StatusPill, Switch, TextArea } from '../components/ui'
+import { AIBadge, Avatar, Button, CategoryIcon, EmptyState, Field, PriorityPill, Segmented, StatusPill, TextArea } from '../components/ui'
 import { PRIORITIES, PRIORITY_KEYS, type Category, type Priority } from '../data/meta'
 import { cx, timeAgo } from '../lib/format'
 import type { StaffResponder } from '../lib/staffAuth'
@@ -103,7 +103,7 @@ export function Assignment() {
                   {i.code} · {i.acceptanceStatus === 'declined' ? 'declined; reassign' : `verified ${timeAgo(i.updatedAt)}`}
                 </div>
               </div>
-              {i.danger && <span className="h-2 w-2 rounded-full bg-danger" />}
+              {i.danger && <span role="img" aria-label="People in danger" className="h-2 w-2 rounded-full bg-danger" />}
             </button>
           ))}
         </Panel>
@@ -129,7 +129,7 @@ export function Assignment() {
               {inc.status !== 'verified' && <span className="text-[13px] text-ink-3">Currently {inc.status} — reassigning will update the task.</span>}
             </div>
 
-            <div className="grid items-start gap-6 2xl:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-2">
               <Panel title="Priority assessment" subtitle="Weighted factors · official has final say" icon={Gauge}>
                 <div className="@container">
                 <div className="space-y-5 pt-2">
@@ -169,7 +169,7 @@ export function Assignment() {
                   <div className="mb-2 text-[13px] font-semibold text-ink-2">Final priority</div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {PRIORITY_KEYS.map((p) => (
-                      <button key={p} onClick={() => setOverride(p === recommended ? null : p)} className={cx('rounded-[14px] p-3 text-left ring-1 transition', final === p ? 'ring-2' : 'ring-line hover:bg-surface-2')} style={final === p ? { ['--tw-ring-color' as string]: PRIORITIES[p].color, background: `color-mix(in srgb, ${PRIORITIES[p].color} 8%, transparent)` } : undefined}>
+                      <button key={p} aria-pressed={final === p} onClick={() => setOverride(p === recommended ? null : p)} className={cx('rounded-[14px] p-3 text-left ring-1 transition', final === p ? 'ring-2' : 'ring-line hover:bg-surface-2')} style={final === p ? { ['--tw-ring-color' as string]: PRIORITIES[p].color, background: `color-mix(in srgb, ${PRIORITIES[p].color} 8%, transparent)` } : undefined}>
                         <PriorityPill priority={p} size="sm" />
                         <div className="mt-1 text-[11px] text-ink-3">SLA {PRIORITIES[p].sla}</div>
                       </button>

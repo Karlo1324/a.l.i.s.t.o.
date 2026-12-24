@@ -129,7 +129,6 @@ export interface StaffNotification {
 // No records are seeded. These collections remain empty until a data source is connected.
 export const INITIAL_INCIDENTS: Incident[] = []
 export const INITIAL_AUDIT: AuditEntry[] = []
-export const INITIAL_RESIDENT_NOTIFS: ResidentNotification[] = []
 export const INITIAL_STAFF_NOTIFS: StaffNotification[] = []
 export const RESPONDERS: Responder[] = []
 export const STAFF: StaffUser[] = []

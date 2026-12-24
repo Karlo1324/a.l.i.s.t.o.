@@ -27,7 +27,7 @@ import type { Incident } from '../data/records'
 import { cx, fmtDateTime, timeAgo } from '../lib/format'
 import { toLatLng } from '../lib/geo'
 import { useStore } from '../store'
-import { PageHeader, Panel, Select, useAdmin } from './common'
+import { PageHeader, Panel, useAdmin } from './common'
 import { ResidentAreaAssignments } from './ResidentAreaAssignments'
 import { EvidencePhoto } from './EvidencePhoto'
 import { PhotoCheck, PhotoComparison, type PhotoMatch, type PhotoStatus } from './PhotoComparison'
@@ -159,23 +159,31 @@ export function Verification() {
   const compare = comparison?.o
 
   const [mlRetry, setMlRetry] = useState(0)
-  const checkDuplicates = useCallback(async (signal: AbortSignal) => {
-    if (!inc) return
-    const id = inc.id
-    setMl(undefined)
-    setChecks(previous => ({ ...previous, dup: false }))
+  const incId = inc?.id
+  const duplicateRequest = useMemo(() => {
+    if (!inc) return ''
     const fields = (item: Incident) => {
       const [latitude, longitude] = toLatLng(item)
       return { id: item.id, category: item.category, title: item.title.slice(0, 160), description: item.description.slice(0, 800),
         latitude, longitude, created_at: item.createdAt.toISOString(), status: item.status }
     }
+    const candidates = incidents.filter(item => item.id !== inc.id && item.status !== 'rejected' && item.category === inc.category &&
+      Math.abs(item.createdAt.getTime() - inc.createdAt.getTime()) <= 24 * 3600e3)
+      .sort((a, b) => distM(a, inc) - distM(b, inc)).slice(0, 50).map(fields)
+    return JSON.stringify({ report_id: inc.id, report: fields(inc), candidates, max_distance_m: ctx.settings.dupRadius })
+  }, [inc, incidents, ctx.settings.dupRadius])
+  const photosIncomplete = !!inc && (inc.photos.some((_, index) => !inc.photoIds?.[index]) || !!inc.photoLoadError)
+  const photoKey = inc?.photoIds?.join() ?? ''
+  const reportIds = useMemo(() => incidents.map(item => item.id).sort().join(), [incidents])
+  const checkDuplicates = useCallback(async (signal: AbortSignal) => {
+    if (!incId) return
+    const id = incId
+    setMl(undefined)
+    setChecks(previous => ({ ...previous, dup: false }))
     try {
-      const candidates = incidents.filter(item => item.id !== id && item.status !== 'rejected' && item.category === inc.category &&
-        Math.abs(item.createdAt.getTime() - inc.createdAt.getTime()) <= 24 * 3600e3)
-        .sort((a, b) => distM(a, inc) - distM(b, inc)).slice(0, 50).map(fields)
       const response = await fetch('/api/duplicates', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ctx.token}` },
-        body: JSON.stringify({ report_id: inc.id, report: fields(inc), candidates, max_distance_m: ctx.settings.dupRadius }),
+        body: duplicateRequest,
         signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
       })
       const result = await response.json()
@@ -192,12 +200,12 @@ export function Verification() {
       const status = ['ready', 'incomplete', 'unavailable', 'no_photos'].includes(result.photo_status) && Array.isArray(result.photo_matches)
         ? photos.length === result.photo_matches.length ? result.photo_status : 'incomplete'
         : 'unavailable'
-      const unindexed = inc.photos.some((_, index) => !inc.photoIds?.[index])
-      setMl({ id, matches, photos, status: status === 'no_photos' && (unindexed || inc.photoLoadError) ? 'incomplete' : status })
+      setMl({ id, matches, photos, status: status === 'no_photos' && photosIncomplete ? 'incomplete' : status })
     } catch {
       if (!signal.aborted) setMl({ id, matches: null, photos: [], status: 'unavailable' })
     }
-  }, [inc, incidents, ctx.settings.dupRadius, ctx.token])
+    // Polling replaces every incident object, so re-check (and clear the tick) only when the compared data changes.
+  }, [incId, duplicateRequest, photosIncomplete, photoKey, reportIds, ctx.token])
   useEffect(() => {
     const controller = new AbortController()
     void checkDuplicates(controller.signal)
@@ -219,7 +227,10 @@ export function Verification() {
   const aiLow = inc?.ai ? inc.ai.confidence * 100 < ctx.settings.aiThreshold : false
   const nextId = () => queue.find((x) => x.id !== selId)?.id ?? null
 
-  if (officialFeedState !== 'ready') {
+  const busy = saving || officialFeedState === 'loading'
+
+  // A background refresh or failed poll keeps loaded reports on screen; the shell shows the feed error.
+  if (officialFeedState !== 'ready' && !incidents.length) {
     return <>
       <PageHeader title="Verification" />
       <div className="mb-6"><ResidentAreaAssignments /></div>
@@ -233,12 +244,12 @@ export function Verification() {
   }
   return (
     <>
-      <PageHeader title="Verification" subtitle="Accept valid reports or reject them with a reason before dispatch." actions={<><Button variant="secondary" onClick={refreshOfficialFeed}>Refresh</Button><span className="rounded-full bg-blue-700 px-3 py-1.5 text-[13px] font-semibold text-white">{queue.length} in queue</span></>} />
+      <PageHeader title="Verification" subtitle="Accept valid reports or reject them with a reason before dispatch." actions={<><Button variant="secondary" disabled={officialFeedState === 'loading'} onClick={refreshOfficialFeed}>Refresh</Button><span className="rounded-full bg-blue-soft px-3 py-1.5 text-[13px] font-semibold text-blue">{queue.length} in queue</span></>} />
       <details className="mb-6 rounded-2xl bg-surface ring-1 ring-line">
         <summary className="cursor-pointer px-5 py-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">Barangay approval requests</summary>
         <div className="px-4 pb-4"><ResidentAreaAssignments /></div>
       </details>
-      <div className="verification-workspace grid items-start gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
         {/* Queue */}
         <Panel title="Report queue" subtitle={`${shown.length} of ${queue.length} reports`} bodyClass="p-3" className="min-w-0 xl:sticky xl:top-0 xl:max-h-[calc(100vh-140px)] xl:self-start">
           <div className="space-y-2 px-1 pb-3">
@@ -247,14 +258,14 @@ export function Verification() {
               <option value="all">All queue statuses</option><option value="pending">Pending</option><option value="review">Under review</option>
             </select>
           </div>
-          <div className="max-h-[300px] space-y-1 overflow-y-auto xl:max-h-[calc(100vh-220px)]">
+          <div className="max-h-[300px] space-y-1 overflow-y-auto xl:max-h-[calc(100vh-330px)]">
             {shown.length === 0 && <EmptyState icon={ClipboardCheck} title={queue.length ? "No matching reports" : "Queue is clear"} body={queue.length ? "Try a different search or status." : "New reports will appear here."} />}
             {shown.map((i) => (
-              <button key={i.id} aria-pressed={selId === i.id} onClick={() => select(i.id)} className={cx('staff-tilt-card flex w-full gap-3 rounded-[14px] border border-l-[3px] p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', selId === i.id ? 'border-[#a7c5bc] border-l-[#438475] bg-[#e8f1ef] dark:border-[#405750] dark:border-l-[#83b7a8] dark:bg-[#273735]' : 'border-transparent hover:bg-surface-2')}>
+              <button key={i.id} aria-pressed={selId === i.id} onClick={() => select(i.id)} className={cx('staff-tilt-card flex w-full gap-3 rounded-[14px] border border-l-[3px] p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', selId === i.id ? 'border-accent! bg-accent-soft!' : 'border-line bg-surface hover:bg-surface-2')}>
                 <div className="relative shrink-0">
                   <EvidencePhoto src={i.photos[0]} thumbnail className="size-12" />
                   <span className="absolute -right-1 -bottom-1">
-                    <CategoryIcon category={i.category} size={20} solid />
+                    <CategoryIcon category={i.category} size={20} />
                   </span>
                 </div>
                 <div className="min-w-0 flex-1">
@@ -264,7 +275,7 @@ export function Verification() {
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-1">
                     <IncidentBadge value={i.status} />
-                    {i.danger && <span className="rounded-md bg-red-700 px-1.5 py-0.5 text-[10px] font-bold text-white">DANGER</span>}
+                    {i.danger && <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger">DANGER</span>}
                     {(i.id === inc?.id ? dups.length > 0 : possibleDuplicates.has(i.id)) ? <span className="rounded-md bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">Possible duplicate</span> : null}
                   </div>
                 </div>
@@ -281,14 +292,14 @@ export function Verification() {
         ) : (
           <div key={inc.id} className="min-w-0 space-y-6">
             {/* Header */}
-            <div className="staff-tilt-card rounded-[26px] border border-line bg-[#f0f6f4] p-5 dark:bg-[#222e2d]">
+            <div className="staff-tilt-card rounded-[20px] border border-line bg-surface p-5 shadow-card">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="break-all text-[12px] text-ink-3">{inc.code}</span>
                     <IncidentBadge value={inc.status} />
                     {inc.danger && (
-                      <span className="flex items-center gap-1 rounded-md bg-red-700 px-2 py-0.5 text-[11px] font-bold text-white">
+                      <span className="flex items-center gap-1 rounded-full bg-danger-soft px-2.5 py-1 text-xs font-bold text-danger">
                         <TriangleExclamationPoint size={12} /> People in danger
                       </span>
                     )}
@@ -305,16 +316,16 @@ export function Verification() {
                   </div>
                 </div>
                 <div className="flex w-full flex-wrap gap-3 border-t border-line pt-4 [&>button]:grow sm:[&>button]:grow-0">
-                  <Button className="bg-red-700! text-white!" icon={XCircle} onClick={() => { setRejectNote(''); setReject(true) }}>
+                  <Button variant="danger-tinted" icon={XCircle} onClick={() => { setRejectNote(''); setReject(true) }}>
                     Reject
                   </Button>
-                  <Button className="bg-blue-700! text-white!" icon={MessageSquareText} onClick={() => setAskInfo(true)}>
+                  <Button variant="tinted" icon={MessageSquareText} onClick={() => setAskInfo(true)}>
                     Request info
                   </Button>
                   <Button
                     icon={BadgeCheck}
                     className="bg-emerald-700! text-white!"
-                    disabled={saving || checking || duplicateReviewRequired}
+                    disabled={busy || checking || duplicateReviewRequired}
                     onClick={async () => {
                       if (!await updateReport(inc.id, 'verify')) return
                       toast(`${inc.code} verified`, 'success')
@@ -333,9 +344,9 @@ export function Verification() {
               </div>
               {inc.status === 'pending' && (
                 <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface/80 px-4 py-3">
-                  <Info size={17} className="text-[#447d71] dark:text-[#9bc8bb]" />
+                  <Info size={17} className="text-blue" />
                   <span className="flex-1 text-[13px]">This report is pending. Start a review to update its workspace status.</span>
-                  <Button size="sm" variant="secondary" disabled={saving} onClick={async () => {
+                  <Button size="sm" variant="secondary" disabled={busy} onClick={async () => {
                     if (await updateReport(inc.id, 'start_review')) toast('Review started', 'success')
                   }}>
                     Start review
@@ -404,7 +415,7 @@ export function Verification() {
               </div>
 
               {/* Right rail */}
-              <div className="space-y-4">
+              <div className="min-w-0 space-y-4">
                 {ctx.settings.aiEnabled && inc.ai ? (
                   <section className="staff-tilt-card rounded-[22px] bg-surface p-5 shadow-card ring-1 ring-[#7c5cff]/25">
                     <div className="flex items-center justify-between">
@@ -481,7 +492,7 @@ export function Verification() {
                   {!checking && !dups.length && <p className="text-xs text-ink-2">No suggestions from the completed checks.</p>}
                   <div className="space-y-3">
                     {dups.map(({ id, o, d, text, pairs }) => (
-                      <article key={id} className="space-y-2 rounded-[14px] border border-[#b7cee4] bg-[#eaf4ff] p-2.5 text-xs leading-relaxed text-[#193653]">
+                      <article key={id} className="space-y-2 rounded-[14px] border border-line bg-blue-soft p-2.5 text-xs leading-relaxed text-ink">
                         <div className="flex items-start gap-2">
                           {!pairs.length && o && <EvidencePhoto src={o.photos[0]} thumbnail className="size-11" />}
                           <div className="min-w-0 break-words">
@@ -504,7 +515,7 @@ export function Verification() {
                 </div>
 
                 <Panel title="Verification checklist" subtitle={`${doneChecks} of ${CHECKS.length} complete`} icon={ShieldCheck}>
-                  <progress aria-label="Verification checklist progress" value={doneChecks} max={CHECKS.length} className="mb-3 block h-1.5 w-full overflow-hidden rounded-full border-0 bg-surface-3 appearance-none [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-[#438475] [&::-webkit-progress-bar]:bg-surface-3 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-[#438475] dark:[&::-moz-progress-bar]:bg-[#83b7a8] dark:[&::-webkit-progress-value]:bg-[#83b7a8]" />
+                  <progress aria-label="Verification checklist progress" value={doneChecks} max={CHECKS.length} className="mb-3 block h-1.5 w-full overflow-hidden rounded-full border-0 bg-surface-3 appearance-none [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-blue [&::-webkit-progress-bar]:bg-surface-3 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-blue dark:[&::-moz-progress-bar]:bg-blue dark:[&::-webkit-progress-value]:bg-blue" />
                   <div className="space-y-2.5">
                     {CHECKS.map((c) => (
                       <label key={c.k} className="flex cursor-pointer items-start gap-2.5 text-[13px]">
@@ -553,7 +564,7 @@ export function Verification() {
             </Button>
             <Button
               variant="danger"
-              disabled={saving}
+              disabled={busy}
               onClick={async () => {
                 if (!inc) return
                 const rejectionReason = `${reason}${rejectNote ? ` — ${rejectNote}` : ''}`
@@ -573,7 +584,9 @@ export function Verification() {
       >
         <div className="space-y-4">
           <Field label="Reason">
-            <Select value={reason} onChange={setReason} options={REJECT_REASONS.map((r) => ({ value: r, label: r }))} />
+            <select value={reason} onChange={(e) => setReason(e.target.value)} className="h-9 w-full rounded-lg border border-line-2 bg-surface px-2 text-sm focus-visible:outline-2 focus-visible:outline-accent">
+              {REJECT_REASONS.map((r) => <option key={r}>{r}</option>)}
+            </select>
           </Field>
           <Field label="Note to resident (optional)">
             <TextArea rows={3} value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} placeholder="Explain what was found or what's needed…" />
@@ -604,7 +617,7 @@ export function Verification() {
           </>
         }
       >
-        <TextArea rows={4} value={askMsg} onChange={(e) => setAskMsg(e.target.value)} />
+        <TextArea aria-label="Message to resident" rows={4} value={askMsg} onChange={(e) => setAskMsg(e.target.value)} />
       </Modal>
 
       {/* Apply AI */}
@@ -649,7 +662,7 @@ export function Verification() {
 
       {/* Compare */}
       <Modal open={!!comparison} onClose={() => setCompare(null)} width={860} title="Compare reports" subtitle={compare && inc ? `${comparison?.d} m apart · ${Math.round(Math.abs(compare.createdAt.getTime() - inc.createdAt.getTime()) / 60000)} min apart` : 'Historical report unavailable'}
-              footer={<><Button variant="ghost" onClick={() => setCompare(null)}>Close comparison</Button>{compare && compare.status !== 'rejected' && <Button variant="secondary" icon={GitMerge} disabled={saving || checking} onClick={() => {
+              footer={<><Button variant="ghost" onClick={() => setCompare(null)}>Close comparison</Button>{compare && compare.status !== 'rejected' && <Button variant="secondary" icon={GitMerge} disabled={busy || checking} onClick={() => {
                 setReason(REJECT_REASONS[0])
                 setRejectNote(`Keep ${compare.code} as the primary report.`)
                 setCompare(null)
@@ -685,7 +698,7 @@ export function Verification() {
         onClose={() => setVerified(null)}
         width={440}
         title="Report verified"
-        icon={<span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0ea5b7]/14 text-[#0ea5b7]"><BadgeCheck size={20} /></span>}
+        icon={<span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-soft text-blue"><BadgeCheck size={20} /></span>}
         footer={
           <>
             <Button variant="ghost" onClick={() => setVerified(null)}>

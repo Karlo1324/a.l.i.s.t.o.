@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="#ffe0dc"/><stop offset=".5" stop-color="#ff9c9f"/><stop offset="1" stop-color="#ff5964"/></linearGradient>
+<linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#430110"/><stop offset=".6" stop-color="#7d0b22"/></linearGradient>
+<linearGradient id="dome" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff5458"/><stop offset="1" stop-color="#d90f28"/></linearGradient>
+<linearGradient id="brim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff5a5e"/><stop offset="1" stop-color="#e3152d"/></linearGradient><linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".9"/><stop offset=".45" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient><clipPath id="tile"><rect width="512" height="512" rx="122"/></clipPath></defs>
+<g clip-path="url(#tile)"><rect width="512" height="512" fill="url(#bg)"/><g transform="rotate(6 256 420)">
+<path d="M132 210C104 300 60 390 34 474C-10 620 20 780 90 800H422C492 780 522 620 478 474C452 390 408 300 380 210Z" fill="url(#body)"/>
+<path d="M98 204C98 110 156 50 210 43C224 26 288 26 302 43C356 50 414 110 414 204Z" fill="url(#dome)"/>
+<path d="M82 186C142 160 370 160 430 186C458 199 460 236 432 243C404 249 372 226 256 226S108 249 80 243C52 236 54 199 82 186Z" fill="url(#brim)"/>
+<path d="M256 68a41 41 0 0 1 41 41c0 28-41 66-41 66s-41-38-41-66a41 41 0 0 1 41-41Z" fill="#fff"/><circle cx="256" cy="109" r="15" fill="#e3152d"/>
+<ellipse cx="188" cy="322" rx="28" ry="47" fill="#fff"/><ellipse cx="324" cy="322" rx="28" ry="47" fill="#fff"/>
+<path d="M224 392Q256 426 288 392" stroke="#fff" stroke-width="17" stroke-linecap="round" fill="none"/></g></g><rect x="3" y="3" width="506" height="506" rx="119" fill="none" stroke="url(#rim)" stroke-width="6"/></svg>

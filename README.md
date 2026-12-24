@@ -6,10 +6,10 @@ Automated Local Incident & Spatial Tracking Operations connects residents with b
 
 | Folder | Contents |
 | --- | --- |
-| `src/landing/`, `src/admin/`, `src/resident/` | Landing page, staff dashboard, and resident web screens |
+| `src/landing/`, `src/admin/` | Landing page and officials' web dashboard |
 | `src/components/`, `src/lib/`, `src/data/` | Shared UI, client services, and data types |
-| `resident/` | Standalone resident HTML entry, PWA build plugin, and service worker |
-| `apps/resident-mobile/` | Native Expo app |
+| `public/resident/sw.js` | Unregisters old installs of the retired resident web app |
+| `apps/resident-mobile/` | Native Expo app for residents and responders |
 | `api/`, `server/` | Vercel routes, shared backend logic, and local HTTP/Socket.IO server |
 | `public/` | Static assets, including the canonical Android builds in `public/apk-releases/` |
 | `supabase/`, `ml-model/` | Database migrations, Edge Functions, and Python ML service |
@@ -39,7 +39,7 @@ Automated Local Incident & Spatial Tracking Operations connects residents with b
    npm run dev
    ```
 
-5. Open the URL printed by Vite, normally [localhost:8443](http://localhost:8443/). Choose **Resident App** or **Official Dashboard**. The [standalone resident app](http://localhost:8443/resident/) opens directly without the desktop phone preview. For GPS, allow browser location access and use localhost or HTTPS.
+5. Open the URL printed by Vite, normally [localhost:8443](http://localhost:8443/). Choose **Staff sign in** for the officials' dashboard. Residents use the Android app. For GPS, allow browser location access and use localhost or HTTPS.
 
 ## Connect a Supabase database
 
@@ -59,7 +59,7 @@ Sign in to the staff dashboard, open the monitoring map, and select **Map filter
 
 ## Run the native Android app
 
-The resident app on the web includes an Android-style desktop preview. To install the native app on an emulator or phone, follow the [Android setup instructions](apps/resident-mobile/README.md). Signed-in reports use Supabase for records and Cloudinary for new photo files, while guest drafts are saved on the device.
+Residents use the native Android app. To install the native app on an emulator or phone, follow the [Android setup instructions](apps/resident-mobile/README.md). Signed-in reports use Supabase for records and Cloudinary for new photo files, while guest drafts are saved on the device.
 
 ## Backend quick start
 
@@ -126,7 +126,7 @@ VITE_MAP_TILE_URL       # optional; the app has a map fallback
 VITE_MAP_ATTRIBUTION    # optional
 ```
 
-The resident experience is available at `/resident/`, the main landing page at `/`, and the current Android release is served from `/apk-releases/v11/alisto-v11.apk`.
+The landing page is at `/` (old `/resident` links redirect there), and the current Android release is served from `/apk-releases/v33/alisto-v33.apk`.
 
 Supabase Auth — email/password authentication and JWT sessions.
 PostgreSQL — profiles, reports, assignments, barangays, notifications, broadcasts, and audit data.

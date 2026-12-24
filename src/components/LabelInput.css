@@ -7,7 +7,7 @@
   width: 100%;
   height: 3.25rem;
   border: 1px solid var(--line-2);
-  border-radius: 1rem;
+  border-radius: 14px;
   background: var(--surface);
   padding-inline: 1.25rem;
   color: var(--ink);
@@ -15,8 +15,8 @@
 }
 
 .label-input-field:focus {
-  border-color: var(--accent);
-  outline: 1px solid var(--accent);
+  border-color: var(--blue);
+  outline: 1px solid var(--blue);
   outline-offset: -1px;
 }
 
@@ -62,7 +62,7 @@
 }
 
 .label-input-field:focus + .label-input-label {
-  color: var(--accent);
+  color: var(--blue);
 }
 
 .label-input-eye {

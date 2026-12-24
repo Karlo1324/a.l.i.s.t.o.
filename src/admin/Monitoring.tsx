@@ -55,7 +55,7 @@ export function Monitoring() {
   const inc = incidents.find((i) => i.id === sel)
   const resp = RESPONDERS.find((r) => r.id === selR)
   const critical = list.filter((i) => i.priority === 'critical' || i.danger).length
-  const deployed = RESPONDERS.filter((r) => r.status === 'on-task').length
+  const deployed = new Set(list.filter((i) => i.assignee && (i.status === 'progress' || (i.status === 'assigned' && i.acceptanceStatus === 'accepted'))).map((i) => i.assignee)).size
 
   return (
     <div className="monitoring-layout">

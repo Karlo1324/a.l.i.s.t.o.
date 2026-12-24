@@ -36,18 +36,26 @@ export function Tasks() {
     { s: 'resolved', hint: 'Completed tasks' },
   ]
   const move = async (i: Incident, s: Status) => {
-    if (!isResp || !i.assignee || i.assignee !== ctx.user.responderId) return
-    if (i.status === s) return
+    if (!isResp || !i.assignee || i.assignee !== ctx.user.responderId) return false
+    if (i.status === s) return false
     const order = ['assigned', 'progress', 'resolved']
-    if (order.indexOf(s) < order.indexOf(i.status)) return toast('Tasks can only move forward', 'danger')
-    if (i.acceptanceStatus !== 'accepted') return toast('Accept this dispatch before updating task progress.', 'danger')
+    if (order.indexOf(s) < order.indexOf(i.status)) {
+      toast('Tasks can only move forward', 'danger')
+      return false
+    }
+    if (i.acceptanceStatus !== 'accepted') {
+      toast('Accept this dispatch before updating task progress.', 'danger')
+      return false
+    }
     try {
       const { updateStaffReport } = await import('../lib/staffAuth')
       await updateStaffReport(ctx.token, { reportId: i.id, action: s === 'progress' ? 'start_work' : 'resolve' })
       refreshOfficialFeed()
       toast(`${i.code} → ${STATUSES[s].label}`, 'success')
+      return true
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Could not update this task.', 'danger')
+      return false
     }
   }
 
@@ -71,7 +79,7 @@ export function Tasks() {
           )
         }
       />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {cols.map((c) => {
           const list = tasks.filter((t) => t.status === c.s).sort((a, b) => (a.priority ? Object.keys(SLA_MIN).indexOf(a.priority) : 9) - (b.priority ? Object.keys(SLA_MIN).indexOf(b.priority) : 9))
           return (
@@ -110,7 +118,14 @@ export function Tasks() {
                       draggable={canMove && t.status !== 'resolved'}
                       onDragStart={() => setDragId(t.id)}
                       onDragEnd={() => setDragId(null)}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setOpen(t.id)}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return
+                        e.preventDefault()
+                        setOpen(t.id)
+                      }}
                       className={cx('staff-tilt-card cursor-pointer rounded-[18px] bg-surface p-3.5 shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-float', dragId === t.id && 'opacity-50', canMove && t.status !== 'resolved' && 'active:cursor-grabbing')}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -126,7 +141,7 @@ export function Tasks() {
                       <div className="mt-2.5 flex items-center gap-1 text-[12px] text-ink-3">
                         <MapPin size={12} /> {t.address} · {t.purok.split(' · ')[0]}
                       </div>
-                      {(t.status === 'assigned' || t.acceptanceStatus === 'accepted' || t.acceptanceStatus === 'declined') && <div className={cx('mt-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold', t.acceptanceStatus === 'accepted' ? 'bg-[#22a06b]/12 text-[#1d8a5c] dark:text-[#4ad396]' : t.acceptanceStatus === 'declined' ? 'bg-danger-soft text-danger' : 'bg-surface-2 text-ink-2')}>
+                      {(t.status === 'assigned' || t.acceptanceStatus === 'accepted' || t.acceptanceStatus === 'declined') && <div className={cx('mt-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold', t.acceptanceStatus === 'accepted' ? 'bg-[#22a06b]/12 text-[#176b45] dark:text-[#4ad396]' : t.acceptanceStatus === 'declined' ? 'bg-danger-soft text-danger' : 'bg-surface-2 text-ink-2')}>
                         {t.acceptanceStatus === 'accepted' ? <><BadgeCheck size={12} /> Accepted by {t.assigneeName ?? 'responder'}</> : t.acceptanceStatus === 'declined' ? 'Declined — reassign needed' : 'Awaiting response'}
                       </div>}
                       <div className="mt-3">
@@ -143,17 +158,17 @@ export function Tasks() {
                           </span>
                         )}
                         {s ? (
-                          <span className={cx('flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold', s.over ? 'bg-danger-soft text-danger' : s.soon ? 'bg-[#ef8a2b]/12 text-[#c56a12] dark:text-[#f5a352]' : 'bg-surface-2 text-ink-2')}>
+                          <span className={cx('flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold', s.over ? 'bg-danger-soft text-danger' : s.soon ? 'bg-[#ef8a2b]/12 text-[#995000] dark:text-[#f5a352]' : 'bg-surface-2 text-ink-2')}>
                             <Clock size={11} /> {s.label}
                           </span>
                         ) : (
-                          <span className="text-[11px] text-ink-3">Closed {timeAgo(t.updatedAt)}</span>
+                          <span className="text-[11px] text-ink-3">{t.status === 'resolved' ? `Closed ${timeAgo(t.updatedAt)}` : 'No priority set'}</span>
                         )}
                       </div>
                     </div>
                   )
                 })}
-                {list.length === 0 && <div className="rounded-[18px] border-[1.5px] border-dashed border-line-2 p-6 text-center text-[13px] text-ink-3">Drop tasks here</div>}
+                {list.length === 0 && <div className="rounded-[18px] border-[1.5px] border-dashed border-line-2 p-6 text-center text-[13px] text-ink-3">{isResp ? 'Drop tasks here' : 'No tasks'}</div>}
               </div>
             </div>
           )
@@ -164,9 +179,9 @@ export function Tasks() {
   )
 }
 
-function TaskDrawer({ inc, onClose, onMove, isResponder }: { inc?: Incident; onClose: () => void; onMove: (i: Incident, s: Status) => void; isResponder: boolean }) {
+function TaskDrawer({ inc, onClose, onMove, isResponder }: { inc?: Incident; onClose: () => void; onMove: (i: Incident, s: Status) => Promise<boolean>; isResponder: boolean }) {
   const ctx = useAdmin()
-  const { toast, refreshOfficialFeed } = useStore()
+  const { toast, refreshOfficialFeed, officialFeedState } = useStore()
   const [note, setNote] = useState('')
   const [photo, setPhoto] = useState<string>()
   const [photoBusy, setPhotoBusy] = useState(false)
@@ -174,7 +189,16 @@ function TaskDrawer({ inc, onClose, onMove, isResponder }: { inc?: Incident; onC
   const libraryInput = useRef<HTMLInputElement>(null)
   const [updates, setUpdates] = useState<Record<string, { note: string; at: Date; photo?: string; by: string }[]>>({})
   const [saving, setSaving] = useState(false)
+  // Until the refreshed report arrives, inc is stale: a second tick would overwrite the first.
+  const locked = saving || officialFeedState === 'loading'
   const photoUrls = useRef(new Set<string>())
+  // Drafts belong to one task; do not carry them into the next one opened.
+  const [draftFor, setDraftFor] = useState(inc?.id)
+  if (inc && inc.id !== draftFor) {
+    setDraftFor(inc.id)
+    setNote('')
+    setPhoto(undefined)
+  }
   useEffect(() => () => {
     photoUrls.current.forEach(url => URL.revokeObjectURL(url))
   }, [])
@@ -217,6 +241,12 @@ function TaskDrawer({ inc, onClose, onMove, isResponder }: { inc?: Incident; onC
       setSaving(false)
     }
   }
+  const advance = async (status: Status) => {
+    setSaving(true)
+    const moved = await onMove(inc, status)
+    setSaving(false)
+    if (moved && status === 'resolved') onClose()
+  }
   const r = inc.assigneeName
   const feedWithProgress = [...(updates[inc.id] ?? []), ...(inc.status === 'progress' && inc.progress ? [{ note: `Progress at ${inc.progress}% — work ongoing`, at: inc.updatedAt, by: r ?? '' }] : [])]
   return (
@@ -238,7 +268,7 @@ function TaskDrawer({ inc, onClose, onMove, isResponder }: { inc?: Incident; onC
           </div>
           <div className="rounded-[14px] bg-surface-2 p-2.5">
             <div className="text-ink-3">SLA {inc.priority ? PRIORITIES[inc.priority].sla : ''}</div>
-            <div className={cx('font-semibold', s?.over && 'text-danger')}>{s?.label ?? 'Met'}</div>
+            <div className={cx('font-semibold', s?.over && 'text-danger')}>{s?.label ?? (inc.status === 'resolved' ? 'Closed' : '—')}</div>
           </div>
           <div className="rounded-[14px] bg-surface-2 p-2.5">
             <div className="text-ink-3">Responder</div>
@@ -246,15 +276,15 @@ function TaskDrawer({ inc, onClose, onMove, isResponder }: { inc?: Incident; onC
           </div>
         </div>
         {inc.assignee && (inc.status === 'assigned' || inc.acceptanceStatus === 'accepted' || inc.acceptanceStatus === 'declined') && (
-          <div className={cx('mt-3 rounded-[14px] p-3 text-[13px]', inc.acceptanceStatus === 'accepted' ? 'bg-[#22a06b]/10 text-[#1d8a5c] dark:text-[#4ad396]' : inc.acceptanceStatus === 'declined' ? 'bg-danger-soft text-danger' : 'bg-surface-2 text-ink-2')}>
+          <div className={cx('mt-3 rounded-[14px] p-3 text-[13px]', inc.acceptanceStatus === 'accepted' ? 'bg-[#22a06b]/10 text-[#176b45] dark:text-[#4ad396]' : inc.acceptanceStatus === 'declined' ? 'bg-danger-soft text-danger' : 'bg-surface-2 text-ink-2')}>
             <div className="font-semibold">
               {inc.acceptanceStatus === 'accepted' ? `Accepted by ${r ?? 'responder'}` : inc.acceptanceStatus === 'declined' ? `${r ?? 'Responder'} declined this dispatch` : `Awaiting ${r ?? 'responder'}’s response`}
             </div>
             {inc.acceptanceStatus === 'accepted' && inc.acceptedAt && <div className="mt-0.5 text-[11px] opacity-80">{fmtTime(inc.acceptedAt)}</div>}
             {isResponder && inc.assignee === ctx.user.responderId && inc.acceptanceStatus === 'pending' && (
               <div className="mt-3 flex gap-2">
-                <Button size="sm" disabled={saving} onClick={() => void answerDispatch('accept')}>Accept task</Button>
-                <Button size="sm" variant="danger-tinted" disabled={saving} onClick={() => void answerDispatch('decline')}>Decline</Button>
+                <Button size="sm" disabled={locked} onClick={() => void answerDispatch('accept')}>Accept task</Button>
+                <Button size="sm" variant="danger-tinted" disabled={locked} onClick={() => void answerDispatch('decline')}>Decline</Button>
               </div>
             )}
           </div>
@@ -264,7 +294,7 @@ function TaskDrawer({ inc, onClose, onMove, isResponder }: { inc?: Incident; onC
         <div className="relative mt-4 h-44 overflow-hidden rounded-[16px] ring-1 ring-line">
           <MapView className="absolute inset-0" interactive={false} controls={false} markers={[{ id: inc.id, x: inc.x, y: inc.y, category: inc.category }]} focus={{ x: inc.x, y: inc.y, zoom: 1.7 }} initialZoom={1.7} />
         </div>
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" icon={Navigation} onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${inc.lat},${inc.lng}`, '_blank', 'noopener,noreferrer')}>
             Navigate
           </Button>
@@ -286,7 +316,7 @@ function TaskDrawer({ inc, onClose, onMove, isResponder }: { inc?: Incident; onC
             <div className="mt-3 space-y-2">
               {inc.checklist.map((c, i) => (
                 <label key={c.label} className={cx('flex cursor-pointer items-center gap-3 rounded-[12px] bg-surface-2 px-3 py-2.5 text-[13px]', inc.status === 'resolved' && 'pointer-events-none')}>
-                  <Checkbox checked={c.done} disabled={saving || inc.status === 'resolved' || (isResponder && inc.acceptanceStatus !== 'accepted')} onChange={(v) => toggle(i, v)} label={c.label} />
+                  <Checkbox checked={c.done} disabled={locked || inc.status === 'resolved' || (isResponder && inc.acceptanceStatus !== 'accepted')} onChange={(v) => toggle(i, v)} label={c.label} />
                   <span className={cx(c.done && 'text-ink-3 line-through')}>{c.label}</span>
                 </label>
               ))}
@@ -351,15 +381,15 @@ function TaskDrawer({ inc, onClose, onMove, isResponder }: { inc?: Incident; onC
           ))}
         </div>
       </div>
-      {isResponder && inc.status !== 'resolved' && (
+      {isResponder && (inc.status === 'progress' || (inc.status === 'assigned' && inc.acceptanceStatus === 'accepted')) && (
         <div className="sticky bottom-0 flex gap-2 border-t border-line bg-surface/95 px-5 py-3.5 backdrop-blur">
-          {inc.status === 'assigned' && inc.acceptanceStatus === 'accepted' && (
-            <Button className="flex-1" icon={Play} disabled={saving} onClick={() => void onMove(inc, 'progress')}>
+          {inc.status === 'assigned' && (
+            <Button className="flex-1" icon={Play} disabled={locked} onClick={() => void advance('progress')}>
               Start work on site
             </Button>
           )}
           {inc.status === 'progress' && (
-            <Button className="flex-1 bg-[#22a06b] text-white" icon={CircleCheck} disabled={saving} onClick={() => { void onMove(inc, 'resolved'); onClose() }}>
+            <Button className="flex-1 bg-emerald-700! text-white!" icon={CircleCheck} disabled={locked} onClick={() => void advance('resolved')}>
               Mark resolved
             </Button>
           )}

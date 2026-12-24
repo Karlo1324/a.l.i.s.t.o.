@@ -65,7 +65,7 @@ export function IncidentFrequency({ reports }: { reports: readonly Incident[] })
 
   return <div className="min-w-0 p-4 sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="text-lg font-medium">Incident frequency</h2><p className="mt-1 text-xs text-ink-2"><strong className="text-ink tabular-nums">{formatCount.format(total)}</strong> reports in the last {period} days</p></div>
+      <div><h2 className="text-lg font-bold">Incident frequency</h2><p className="mt-1 text-xs text-ink-2"><strong className="text-ink tabular-nums">{formatCount.format(total)}</strong> reports in the last {period} days</p></div>
       <div className="flex flex-wrap gap-2">
         <Controls label="Chart view" value={view} options={[['line', 'Trend'], ['bars', 'By status']]} onChange={setView} />
         <Controls label="Group reports" value={group} options={[[1, 'Day'], [7, 'Week']]} onChange={value => { setGroup(value); clearInspection() }} />
@@ -87,10 +87,10 @@ export function IncidentFrequency({ reports }: { reports: readonly Incident[] })
           {[0, 25, 50, 75, 100].map(step => <span key={step} className="absolute inset-x-0 border-t border-line-2" style={{ top: `${step}%` }} />)}
           {inspected !== null && <span className="absolute inset-y-0 rounded-sm bg-accent-soft" style={{ left: `${inspected / buckets.length * 100}%`, width: `${100 / buckets.length}%` }} />}
           {view === 'line' ? <><svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
-            <polyline points={points(item => item.total)} fill="none" stroke="#56878a" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-            <polyline points={points(item => item.counts.review)} fill="none" stroke="#ad81cf" strokeWidth="2" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+            <polyline points={points(item => item.total)} fill="none" stroke="var(--blue)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+            <polyline points={points(item => item.counts.review)} fill="none" stroke="var(--accent)" strokeWidth="2" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
           </svg>
-          {(inspected !== null || last === 0) && <span className="absolute size-2 -translate-1/2 rounded-full bg-[#56878a] ring-1 ring-surface" style={{ left: `${x(current)}%`, top: `${y(buckets[current].total)}%` }} />}</> : <div className="absolute inset-0 flex" data-incident-chart-ready={seen}>
+          {(inspected !== null || last === 0) && <span className="absolute size-2 -translate-1/2 rounded-full bg-blue ring-1 ring-surface" style={{ left: `${x(current)}%`, top: `${y(buckets[current].total)}%` }} />}</> : <div className="absolute inset-0 flex" data-incident-chart-ready={seen}>
             {buckets.map((item, index) => <div key={index} className="flex min-w-0 flex-1 items-end justify-center">
               <div className={cx('incident-chart-stack flex w-[78%] max-w-11 flex-col-reverse overflow-hidden rounded-t-sm', inspected === index && item.total > 0 && 'ring-1 ring-ink ring-offset-1 ring-offset-surface')} style={{ '--stack-height': `${item.total / top * 100}%`, '--stack-delay': `${Math.min(index, 20) * 9}ms` } as React.CSSProperties}>
                 {frequencyStages.map(key => item.counts[key] > 0 && <span key={key} style={{ flexGrow: item.counts[key], background: inspected === null || inspected === index ? stages[key].color : `color-mix(in srgb, ${stages[key].color} 50%, var(--surface))` }} />)}
@@ -108,7 +108,7 @@ export function IncidentFrequency({ reports }: { reports: readonly Incident[] })
       <span aria-hidden="true" /><div className="mt-2 flex justify-between gap-2 text-[10px] text-ink-2" aria-hidden="true"><span>{formatDay.format(buckets[0].start)}</span><span>{formatDay.format(buckets[last].end)}</span></div>
     </div>
     <ul aria-label="Chart legend" className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-2">
-      {view === 'bars' ? <>{frequencyStages.map(key => <li key={key} className="inline-flex items-center gap-1.5"><Dot color={stages[key].color} />{stages[key].label}</li>)}<li className="inline-flex items-center gap-1.5"><Dot color="var(--danger)" />Currently critical (below baseline)</li></> : <><li className="inline-flex items-center gap-1.5"><Dot color="#56878a" />All reports</li><li className="inline-flex items-center gap-1.5"><Dot color={stages.review.color} />Awaiting review</li></>}
+      {view === 'bars' ? <>{frequencyStages.map(key => <li key={key} className="inline-flex items-center gap-1.5"><Dot color={stages[key].color} />{stages[key].label}</li>)}<li className="inline-flex items-center gap-1.5"><Dot color="var(--danger)" />Currently critical (below baseline)</li></> : <><li className="inline-flex items-center gap-1.5"><Dot color="var(--blue)" />All reports</li><li className="inline-flex items-center gap-1.5"><Dot color={stages.review.color} />Awaiting review</li></>}
     </ul>
   </div>
 }
@@ -119,6 +119,6 @@ function Dot({ color }: { color: string }) {
 
 function Controls<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: ReadonlyArray<readonly [T, string]>; onChange: (value: T) => void }) {
   return <div role="group" aria-label={label} className="inline-flex gap-0.5 rounded-full border border-line bg-surface-2 p-1">
-    {options.map(([option, text]) => <button key={option} type="button" aria-pressed={option === value} onClick={() => onChange(option)} className={cx('rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent', option === value ? 'border-line-2 bg-surface text-ink shadow-sm' : 'border-transparent text-ink-2 hover:bg-surface/50 hover:text-ink')}>{text}</button>)}
+    {options.map(([option, text]) => <button key={option} type="button" aria-pressed={option === value} onClick={() => onChange(option)} className={cx('rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent', option === value ? 'border-line bg-surface text-accent shadow-sm' : 'border-transparent text-ink-2 hover:bg-surface/50 hover:text-ink')}>{text}</button>)}
   </div>
 }

@@ -12,7 +12,7 @@ export function SettingsPage() {
   const tabs = [{value:'appearance',label:'Appearance',icon:Palette},{value:'profile',label:'Profile',icon:User},{value:'security',label:'Security',icon:ShieldCheck},{value:'ai',label:'AI assistance',icon:Sparkles},{value:'system',label:'System',icon:Building}]
   return <>
     <PageHeader title="Settings" subtitle="Workspace preferences and service availability" />
-    <div className="grid gap-6 md:grid-cols-[200px_1fr]"><nav className="space-y-2">{tabs.map((t) => <button key={t.value} onClick={() => setSection(t.value)} className={`flex w-full items-center gap-2 rounded-xl p-3 text-left ${section===t.value?'bg-surface shadow-card':'text-ink-2'}`}><t.icon size={18} />{t.label}</button>)}</nav>
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-[200px_minmax(0,1fr)]"><nav aria-label="Settings sections" className="space-y-2">{tabs.map((t) => <button key={t.value} type="button" aria-current={section===t.value ? 'true' : undefined} onClick={() => setSection(t.value)} className={`flex w-full items-center gap-2 rounded-xl p-3 text-left ${section===t.value?'bg-surface shadow-card':'text-ink-2'}`}><t.icon size={18} />{t.label}</button>)}</nav>
       <Panel title={tabs.find((t)=>t.value===section)?.label}>
         {section==='appearance' && <div className="space-y-4 pt-3"><p className="text-sm text-ink-2">Saved on this device.</p><Segmented value={theme} onChange={setTheme} options={[{value:'light',label:'Light'},{value:'dark',label:'Dark'},{value:'system',label:'Automatic'}]} /></div>}
         {section==='profile' && <div className="pt-3"><ProfileBarangaySettings token={ctx.token} role={ctx.role === 'admin' ? 'Administrator' : 'Responder / Official'} /></div>}

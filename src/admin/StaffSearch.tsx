@@ -111,9 +111,9 @@ export function StaffSearch({ pages }: { pages: readonly { page: Page; label: st
     {open && <div id={resultsId} aria-label="Search results" className="staff-seek-results rounded-2xl border border-line-2 bg-surface p-2 text-ink shadow-pop">
       {!matchingPages.length && !matchingIncidents.length && <p className="px-2 py-3 text-sm text-ink-2" role="status">No matching incidents or pages.</p>}
       {matchingPages.length > 0 && <p className="px-2 py-1 text-xs font-semibold text-ink-3">Pages</p>}
-      {matchingPages.map(page => <button key={page.page} type="button" data-seek-result onClick={() => goTo(page.page)} className="flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent"><page.icon size={16} className="shrink-0 text-ink-2" />{page.label}</button>)}
+      {matchingPages.map(page => <button key={page.page} type="button" data-seek-result onClick={() => goTo(page.page)} className="flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"><page.icon size={16} className="shrink-0 text-ink-2" />{page.label}</button>)}
       {matchingIncidents.length > 0 && <p className="px-2 pt-2 pb-1 text-xs font-semibold text-ink-3">Incidents</p>}
-      {matchingIncidents.map(item => <button key={item.id} type="button" data-seek-result onClick={() => openIncident(item)} className="flex w-full items-center gap-2 rounded-lg p-2 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent">
+      {matchingIncidents.map(item => <button key={item.id} type="button" data-seek-result onClick={() => openIncident(item)} className="flex w-full items-center gap-2 rounded-lg p-2 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
         <CategoryIcon category={item.category} size={26} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{item.title}</span><span className="block truncate text-[11px] text-ink-3" title={item.code}>{item.code}</span></span><StatusPill status={item.status} size="sm" />
       </button>)}
     </div>}

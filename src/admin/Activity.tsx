@@ -53,16 +53,18 @@ export function ActivityPage() {
   return (
     <>
       <PageHeader title={canAudit ? 'Activity & Audit' : 'Activity'} subtitle="Notifications and workflow actions recorded in this workspace" />
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { value: 'notifications', label: 'Notifications', count: staffNotifs.filter((n) => !n.read).length },
-          { value: 'history', label: 'Activity history' },
-          ...(canAudit ? [{ value: 'audit' as const, label: 'Session logs', count: audit.length }] : []),
-          ...(canViewSecurity ? [{ value: 'security' as const, label: 'Security audit' }] : []),
-        ]}
-      />
+      <div className="-m-1 overflow-x-auto p-1 [&>div]:min-w-max">
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: 'notifications', label: 'Notifications', count: staffNotifs.filter((n) => !n.read).length },
+            { value: 'history', label: 'Activity history' },
+            ...(canAudit ? [{ value: 'audit' as const, label: 'Session logs', count: audit.length }] : []),
+            ...(canViewSecurity ? [{ value: 'security' as const, label: 'Security audit' }] : []),
+          ]}
+        />
+      </div>
       <div className="mt-5">
         {tab === 'notifications' && (
           <div className="staff-tilt-card rounded-[26px] border border-line bg-surface">
@@ -73,7 +75,7 @@ export function ActivityPage() {
               <Chip active={unreadOnly} onClick={() => setUnreadOnly(true)}>
                 Unread
               </Chip>
-              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => markStaffRead()}>
+              <Button size="sm" variant="ghost" className="ml-auto" disabled={staffNotifs.every((n) => n.read)} onClick={() => markStaffRead()}>
                 Mark all as read
               </Button>
             </div>
@@ -82,11 +84,11 @@ export function ActivityPage() {
               const T = tone[n.tone]
               const inc = n.incidentId ? getIncident(n.incidentId) : undefined
               return (
-                <div key={n.id} className={cx('flex items-start gap-4 border-b border-line px-5 py-4 last:border-0', !n.read && 'bg-accent-soft/40')}>
+                <div key={n.id} className={cx('flex flex-wrap items-start gap-4 border-b border-line px-5 py-4 last:border-0', !n.read && 'bg-accent-soft/40')}>
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ background: `color-mix(in srgb, ${T.c} 14%, transparent)`, color: T.c }}>
                     <T.i size={18} />
                   </span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
                     <div className="flex items-center gap-2">
                       <span className="text-[14px] font-semibold">{n.title}</span>
                       {!n.read && <span className="h-2 w-2 rounded-full bg-accent" />}
@@ -94,7 +96,7 @@ export function ActivityPage() {
                     <div className="mt-0.5 text-[13px] text-ink-2">{n.body}</div>
                     <div className="mt-1 text-[12px] text-ink-3">{fmtDateTime(n.at)}</div>
                   </div>
-                  <div className="flex shrink-0 gap-2">
+                  <div className="ml-14 flex shrink-0 gap-2 sm:ml-0">
                     {!n.read && (
                       <Button size="sm" variant="ghost" onClick={() => markStaffRead(n.id)}>
                         Mark read
@@ -126,6 +128,7 @@ export function ActivityPage() {
 
         {tab === 'history' && (
           <div className="space-y-6">
+            {history.length === 0 && <EmptyState icon={ScrollText} title="No activity yet" />}
             {Object.entries(groupedHistory).map(([day, items]) => (
               <div key={day}>
                 <div className="mb-2 text-[13px] font-semibold text-ink-3">{day}</div>

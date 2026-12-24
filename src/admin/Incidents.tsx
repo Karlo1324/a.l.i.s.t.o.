@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ClipboardCheck, Copy, Download, Ellipsis, Eye, Inbox, Search, Send, SlidersHorizontal, TriangleExclamationPoint, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ClipboardCheck, Copy, Download, Ellipsis, Eye, Inbox, MapPin, Search, Send, SlidersHorizontal, TriangleExclamationPoint, UserRound, X } from 'lucide-react'
 import { Button, CategoryIcon, Checkbox, EmptyState, IconButton, IncidentBadge } from '../components/ui'
 import { CATEGORIES, CATEGORY_KEYS, PRIORITIES, PRIORITY_KEYS, PUROKS, STATUSES, STATUS_KEYS, type Category, type Priority, type Status } from '../data/meta'
 import { cx, fmtDateTime, timeAgo } from '../lib/format'
@@ -17,19 +17,7 @@ const PRI_ORDER: Record<Priority, number> = { critical: 0, high: 1, medium: 2, l
 type SortKey = 'title' | 'createdAt' | 'priority' | 'status' | 'category'
 type Sort = { key: SortKey; direction: 1 | -1 }
 const defaultSort: Sort = { key: 'createdAt', direction: -1 }
-const inputClass = 'h-10 min-w-0 rounded-lg border border-line-2 bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent'
-
-function SortHeading({ column, sort, onSort, className, children }: {
-  column: SortKey; sort: Sort; onSort: (column: SortKey) => void; className?: string; children: ReactNode
-}) {
-  const active = column === sort.key
-  return <th scope="col" aria-sort={active ? sort.direction === 1 ? 'ascending' : 'descending' : undefined} className={className}>
-    <button type="button" onClick={() => onSort(column)} className={cx('flex items-center gap-1.5 py-3 text-left text-xs font-semibold hover:text-ink', active && 'text-ink')}>
-      {children}{active && (sort.direction === 1 ? <ArrowUp size={12} aria-hidden="true" /> : <ArrowDown size={12} aria-hidden="true" />)}
-    </button>
-  </th>
-}
-
+const inputClass = 'h-11 min-w-0 rounded-[14px] border border-line-2 bg-surface-2 px-3 text-sm text-ink focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-blue'
 
 function displayReference(code: string) {
   return code.replace(/^(ALI-[a-f0-9]{8})-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i, '$1…')
@@ -51,7 +39,7 @@ export function Incidents() {
   const [saving, setSaving] = useState(false)
   const [page, setPage] = useState(0)
   const [drawer, setDrawer] = useState<string | null>(ctx.param ?? null)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(ctx.param === 'new')
   const mapCenter = incidents.find(i => Number.isFinite(i.x) && Number.isFinite(i.y) && (i.lat !== 0 || i.lng !== 0))
   const search = query.trim().toLowerCase()
   const extraFilters = Number(cat !== 'all') + Number(pri !== 'all') + Number(purok !== 'all') + Number(danger)
@@ -116,7 +104,7 @@ export function Incidents() {
 
   return <>
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div><h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Incidents</h1><p className="mt-1 text-sm text-ink-2">{incidents.length} reports <span aria-hidden="true">·</span> {open} open</p></div>
+      <div><h1 className="text-2xl leading-tight font-bold tracking-tight sm:text-[28px]">Incidents</h1><p className="mt-1 text-sm text-ink-2">{incidents.length} reports <span aria-hidden="true">·</span> {open} open</p></div>
       <div className="flex flex-wrap items-center gap-2">
         <IncidentCreateMenu onCreate={() => setCreating(true)} />
         <Button variant="secondary" icon={Download} disabled={!filtered.length} onClick={() => exportRows(filtered)}>Export CSV</Button>
@@ -124,10 +112,10 @@ export function Incidents() {
       </div>
     </header>
 
-    <section aria-label="Incident register" className="rounded-2xl border border-line-2 bg-surface">
+    <section aria-label="Incident register" className="rounded-[20px] border border-line bg-surface shadow-card">
       <div className="border-b border-line p-3 sm:px-4">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="relative min-w-0 basis-full sm:mr-auto sm:max-w-md sm:flex-1"><span className="sr-only">Search incident reports</span><Search size={16} aria-hidden="true" className="pointer-events-none absolute top-3 left-3 text-ink-3" /><input type="search" className={cx(inputClass, 'w-full pl-9')} value={query} onChange={event => setQuery(event.target.value)} placeholder="Search title, reference, or address" /></label>
+          <label className="relative min-w-0 basis-full sm:mr-auto sm:max-w-md sm:flex-1"><span className="sr-only">Search incident reports</span><Search size={16} aria-hidden="true" className="pointer-events-none absolute top-3.5 left-3 text-ink-3" /><input type="search" className={cx(inputClass, 'w-full pl-9')} value={query} onChange={event => setQuery(event.target.value)} placeholder="Search title, reference, or address" /></label>
           <label><span className="sr-only">Report status</span><select className={inputClass} value={status} onChange={event => setStatus(event.target.value as typeof status)}><option value="all">All statuses</option>{STATUS_KEYS.map(key => <option key={key} value={key}>{STATUSES[key].label}</option>)}</select></label>
           <Button variant="secondary" icon={SlidersHorizontal} aria-expanded={showFilters} aria-controls="incident-filters" onClick={() => setShowFilters(value => !value)}>Filters{extraFilters > 0 && <span className="text-xs tabular-nums">({extraFilters})</span>}</Button>
           {hasFilters && <Button variant="ghost" onClick={clearFilters}>Clear filters</Button>}
@@ -148,52 +136,35 @@ export function Incidents() {
         <IconButton icon={X} label="Clear selection" className="ml-auto" onClick={() => setSelected([])} />
       </div>}
 
-      <table className="w-full table-fixed text-left text-sm">
-        <thead className="border-b border-line bg-surface-2/60 text-ink-2">
-          <tr>
-            <th scope="col" className="w-10 pl-3 sm:w-12 sm:pl-4"><Checkbox checked={rows.length > 0 && rows.every(i => selectedSet.has(i.id))} onChange={checked => {
+      <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-xs font-medium text-ink-2 sm:px-4">
+        <div className="flex items-center gap-2">
+          <Checkbox checked={rows.length > 0 && rows.every(i => selectedSet.has(i.id))} onChange={checked => {
               const visible = new Set(rows.map(i => i.id))
               setSelected(previous => checked ? [...new Set([...previous, ...visible])] : previous.filter(id => !visible.has(id)))
-            }} label="Select reports on this page" /></th>
-            <SortHeading column="title" sort={sort} onSort={sortBy}>Report</SortHeading>
-            <SortHeading column="category" sort={sort} onSort={sortBy} className="hidden w-[14%] lg:table-cell xl:w-[12%]">Category</SortHeading>
-            <SortHeading column="status" sort={sort} onSort={sortBy} className="hidden w-32 sm:table-cell xl:w-[11%]">Status</SortHeading>
-            <SortHeading column="priority" sort={sort} onSort={sortBy} className="hidden w-24 lg:table-cell xl:w-[9%]">Priority</SortHeading>
-            <th scope="col" className="hidden w-[16%] text-xs font-semibold lg:table-cell xl:w-[14%]">Assignee</th>
-            <th scope="col" className="hidden w-[16%] text-xs font-semibold xl:table-cell">Location</th>
-            <SortHeading column="createdAt" sort={sort} onSort={sortBy} className="hidden w-24 md:table-cell">Reported</SortHeading>
-            <th scope="col" className="w-10 sm:w-12"><span className="sr-only">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody className="incident-palette divide-y divide-line">
-          {rows.map(i => <tr key={i.id} className={cx('hover:bg-surface-2/70 focus-within:bg-surface-2/70', selectedSet.has(i.id) && 'bg-accent-soft/45')}>
-            <td className="pl-3 sm:pl-4"><Checkbox checked={selectedSet.has(i.id)} onChange={checked => setSelected(previous => checked ? [...previous, i.id] : previous.filter(id => id !== i.id))} label={`Select ${i.code}`} /></td>
-            <td className="py-3 pr-3 lg:pr-5">
-              <button type="button" onClick={() => setDrawer(i.id)} className="group flex w-full min-w-0 items-center gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-accent sm:gap-3">
-                {i.photos[0] ? <EvidencePhoto src={i.photos[0]} thumbnail className="size-9 rounded-md" /> : <CategoryIcon category={i.category} size={36} />}
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5"><span className="line-clamp-2 font-semibold leading-tight group-hover:underline group-hover:underline-offset-2">{i.title}</span>{i.danger && <span title="Danger flagged" className="shrink-0 text-red-600 dark:text-red-400"><TriangleExclamationPoint size={14} aria-hidden="true" /><span className="sr-only">Danger flagged</span></span>}</span>
-                  <span title={i.code} className="mt-1 block truncate font-mono text-[11px] text-ink-3">{displayReference(i.code)}</span>
-                  <span className="mt-1 block truncate text-xs text-ink-2 xl:hidden" title={i.address}>{i.address || CATEGORIES[i.category].label}<span className="md:hidden"> · {timeAgo(i.createdAt)}</span></span>
-                  <span className="mt-1 flex flex-wrap items-center gap-2 sm:hidden"><IncidentBadge value={i.status} />{i.priority && <IncidentBadge value={i.priority} />}</span>
-                </span>
-              </button>
-            </td>
-            <td className="hidden truncate pr-3 text-[13px] text-ink-2 lg:table-cell" title={CATEGORIES[i.category].label}>{CATEGORIES[i.category].label}</td>
-            <td className="hidden pr-2 sm:table-cell">
-              <div className="flex flex-col items-start gap-1">
-                <IncidentBadge value={i.status} />
-                {i.priority && <span className="inline-flex lg:hidden"><IncidentBadge value={i.priority} /></span>}
-              </div>
-            </td>
-            <td className="hidden pr-2 text-xs text-ink-3 lg:table-cell">{i.priority ? <IncidentBadge value={i.priority} /> : 'Not set'}</td>
-            <td className="hidden truncate pr-3 text-[13px] text-ink-2 lg:table-cell" title={i.assigneeName}>{i.assigneeName || <span className="text-xs text-ink-3">Unassigned</span>}</td>
-            <td className="hidden pr-3 text-xs text-ink-2 xl:table-cell">
-              <span className="block truncate tabular-nums" title={i.address}>{i.address || '—'}</span>
-              {i.purok && <span className="mt-1 block truncate text-ink-3">{i.purok.split(' · ')[0]}</span>}
-            </td>
-            <td className="hidden pr-2 text-xs text-ink-2 md:table-cell"><time dateTime={i.createdAt.toISOString()} title={fmtDateTime(i.createdAt)}>{timeAgo(i.createdAt)}</time></td>
-            <td><Menu trigger={toggle => <IconButton icon={Ellipsis} label={`Actions for ${i.title}`} size={30} onClick={toggle} />} items={[
+            }} label="Select reports on this page" />
+          Select page
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-2">Sort by
+            <select className="h-8 rounded-lg border border-line-2 bg-surface px-2 text-ink focus-visible:outline-accent" value={sort.key} onChange={e => sortBy(e.target.value as SortKey)}>
+              <option value="createdAt">Reported</option>
+              <option value="title">Title</option>
+              <option value="category">Category</option>
+              <option value="status">Status</option>
+              <option value="priority">Priority</option>
+            </select>
+          </label>
+          <IconButton icon={sort.direction === 1 ? ArrowUp : ArrowDown} size={32} className="border border-line-2" label={sort.direction === 1 ? 'Ascending, switch to descending' : 'Descending, switch to ascending'} onClick={() => sortBy(sort.key)} />
+        </div>
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4 border-t border-line bg-surface-2/60 p-3 empty:hidden sm:p-4">
+        {rows.map(i => <article key={i.id} className={cx('incident-card relative flex min-w-0 flex-col gap-3 rounded-[20px] border bg-surface p-4 shadow-card focus-within:z-10 has-[.glass-strong]:z-20 focus-within:border-blue! focus-within:shadow-xl hover:shadow-xl',
+          selectedSet.has(i.id) ? 'border-accent ring-2 ring-accent/15' : 'border-line hover:border-accent/40!')}>
+          <div className="flex items-center gap-2">
+            <Checkbox checked={selectedSet.has(i.id)} onChange={checked => setSelected(previous => checked ? [...previous, i.id] : previous.filter(id => id !== i.id))} label={`Select ${i.code}`} />
+            <span title={i.code} className="min-w-0 flex-1 truncate font-mono text-[11px] text-ink-2">{displayReference(i.code)}</span>
+            {i.danger && <span title="Danger flagged" className="inline-flex items-center gap-1 text-xs font-semibold text-danger"><TriangleExclamationPoint size={14} aria-hidden="true" />Danger</span>}
+            <Menu trigger={toggle => <IconButton icon={Ellipsis} label={`Actions for ${i.title}`} size={30} onClick={toggle} />} items={[
               { label: 'View report', icon: Eye, onClick: () => setDrawer(i.id) },
               ...(i.status === 'pending' || i.status === 'review' ? [{ label: 'Open verification', icon: ClipboardCheck, onClick: () => ctx.go('verify', i.id) }] : []),
               ...(i.status === 'verified' || (i.status === 'assigned' && i.acceptanceStatus === 'declined') ? [{ label: 'Assess & dispatch', icon: Send, onClick: () => ctx.go('assign', i.id) }] : []),
@@ -201,10 +172,40 @@ export function Incidents() {
                 try { await navigator.clipboard.writeText(i.code); toast('Report reference copied', 'success') }
                 catch { toast('Could not copy the reference. You can select it in the report details.', 'danger') }
               } },
-            ]} /></td>
-          </tr>)}
-        </tbody>
-      </table>
+            ]} />
+          </div>
+          <h3>
+            <button type="button" onClick={() => setDrawer(i.id)} className="group flex w-full items-start gap-3 rounded-lg text-left focus-visible:outline-accent">
+              {i.photos[0] ? <EvidencePhoto src={i.photos[0]} thumbnail className="size-12 shrink-0 rounded-xl" /> : <CategoryIcon category={i.category} size={48} />}
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 text-base font-semibold leading-tight text-ink group-hover:text-accent [overflow-wrap:anywhere]" title={i.title}>{i.title}</span>
+                <span className="mt-1 block text-xs text-ink-2">{CATEGORIES[i.category].label}</span>
+              </span>
+            </button>
+          </h3>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-3">
+            <IncidentBadge value={i.status} />
+            {i.priority ? <IncidentBadge value={i.priority} /> : 'Priority not set'}
+          </div>
+          <div className="flex items-start gap-2 text-sm text-ink-2">
+            <MapPin size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-ink-3" />
+            <div className="min-w-0">
+              <p className="truncate" title={i.address}>{i.address || 'Location not set'}</p>
+              {i.purok && <p className="truncate text-xs text-ink-3" title={i.purok}>{i.purok.split(' · ')[0]}</p>}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-ink-2">
+            <UserRound size={16} aria-hidden="true" className="shrink-0 text-ink-3" />
+            <span className="truncate" title={i.assigneeName}><span className="sr-only">Assignee: </span>{i.assigneeName || 'Unassigned'}</span>
+          </div>
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-2">
+            <time dateTime={i.createdAt.toISOString()} title={fmtDateTime(i.createdAt)}>{timeAgo(i.createdAt)}</time>
+            <button type="button" onClick={() => setDrawer(i.id)} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 font-semibold text-accent hover:bg-accent-soft focus-visible:outline-accent">
+              Open report <ChevronRight size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </article>)}
+      </div>
       {!rows.length && (officialFeedState === 'loading' && !incidents.length
         ? <p className="px-4 py-8 text-center text-sm text-ink-2" role="status">Loading reports…</p>
         : <EmptyState icon={Inbox} title={hasFilters ? 'No matching incidents' : 'No incidents to show'} body={hasFilters ? 'Try another search or clear the filters.' : 'Submitted reports will appear here.'} action={hasFilters ? <Button variant="secondary" onClick={clearFilters}>Clear filters</Button> : undefined} />)}
